@@ -1,65 +1,99 @@
+<div id="resident-alert"></div>
+
+<div class="card card-haustor mb-4">
+  <div class="card-body py-3 d-flex flex-wrap justify-content-between align-items-center gap-2">
+    <div>
+      <h5 class="fw-bold mb-1">
+        <i class="fa-solid fa-house-user text-primary me-2"></i>Moje stambene jedinice
+      </h5>
+      <div id="resident-apartments-summary" class="text-muted small">
+        Učitavanje dodijeljenih stanova...
+      </div>
+    </div>
+    <a href="#/map" class="btn btn-outline-primary btn-sm">
+      <i class="fa-solid fa-map-location-dot me-1"></i> Pregled zgrada
+    </a>
+  </div>
+</div>
+
 <div class="row g-4">
   <div class="col-lg-5">
     <div class="card card-haustor">
-      <div class="card-header py-3">
-        <h5 class="card-title mb-0 fw-bold">
-          <i class="fa-solid fa-triangle-exclamation text-warning me-2"></i
-          >Prijava kvara ili zahtjeva za održavanje
+      <div class="card-header py-3 d-flex justify-content-between align-items-center">
+        <h5 class="card-title mb-0 fw-bold" id="res-form-heading">
+          <i class="fa-solid fa-triangle-exclamation text-warning me-2"></i>Prijava kvara ili zahtjeva
         </h5>
+        <button
+          type="button"
+          id="res-cancel-edit-btn"
+          class="btn btn-outline-secondary btn-sm d-none"
+        >
+          Odustani
+        </button>
       </div>
       <div class="card-body">
-        <form
-          onsubmit="
-            event.preventDefault();
-            alert('Prijava kvara je uspješno poslana (Statički prikaz)');
-          "
-        >
+        <div id="res-form-alert"></div>
+        <form id="resident-request-form">
+          <input type="hidden" id="res-edit-id" value="" />
           <div class="mb-3">
-            <label class="form-label small fw-semibold">Kategorija kvara</label>
-            <select class="form-select" required>
-              <option value="1">Vodoinstalacije</option>
-              <option value="2">Elektroinstalacije</option>
-              <option value="3">Lift</option>
-              <option value="4">Krov i zajedničke prostorije</option>
-              <option value="5">Grijanje</option>
+            <label class="form-label small fw-semibold" for="res-building">Zgrada</label>
+            <select id="res-building" class="form-select" required>
+              <option value="">Učitavanje zgrada...</option>
             </select>
           </div>
           <div class="mb-3">
-            <label class="form-label small fw-semibold">Prioritet</label>
-            <select class="form-select" required>
+            <label class="form-label small fw-semibold" for="res-apartment"
+              >Stan (opcionalno — prazno za zajedničke prostorije)</label
+            >
+            <select id="res-apartment" class="form-select">
+              <option value="">Zajedničke prostorije / Haustor</option>
+            </select>
+          </div>
+          <div class="mb-3">
+            <label class="form-label small fw-semibold" for="res-category">Kategorija kvara</label>
+            <select id="res-category" class="form-select" required>
+              <option value="">Učitavanje kategorija...</option>
+            </select>
+          </div>
+          <div class="mb-3">
+            <label class="form-label small fw-semibold" for="res-priority">Prioritet</label>
+            <select id="res-priority" class="form-select" required>
               <option value="low">Nizak - Redovno održavanje</option>
-              <option value="medium" selected>
-                Srednji - Potrebna intervencija
-              </option>
+              <option value="medium" selected>Srednji - Potrebna intervencija</option>
               <option value="high">Visok - Utječe na uslove stanovanja</option>
-              <option value="urgent">
-                Hitan - Curenje vode, nestanak struje, zastoj lifta
-              </option>
+              <option value="urgent">Hitan - Curenje vode, nestanak struje, zastoj lifta</option>
             </select>
           </div>
           <div class="mb-3">
-            <label class="form-label small fw-semibold"
+            <label class="form-label small fw-semibold" for="res-title"
               >Naslov prijave / Sažetak kvara</label
             >
             <input
+              id="res-title"
               type="text"
               class="form-control"
+              maxlength="150"
               placeholder="npr. Curenje vode na 3. spratu"
               required
             />
           </div>
           <div class="mb-3">
-            <label class="form-label small fw-semibold"
+            <label class="form-label small fw-semibold" for="res-description"
               >Detaljan opis kvara</label
             >
             <textarea
+              id="res-description"
               class="form-control"
               rows="4"
               placeholder="Navedite lokaciju kvara, obim oštećenja i zapažanja..."
               required
             ></textarea>
           </div>
-          <button type="submit" class="btn btn-primary w-100 fw-semibold">
+          <button
+            type="submit"
+            id="res-submit-btn"
+            class="btn btn-primary w-100 fw-semibold"
+          >
             <i class="fa-solid fa-paper-plane me-1"></i> Pošalji prijavu
           </button>
         </form>
@@ -69,14 +103,11 @@
 
   <div class="col-lg-7">
     <div class="card card-haustor">
-      <div
-        class="card-header py-3 d-flex justify-content-between align-items-center"
-      >
+      <div class="card-header py-3 d-flex justify-content-between align-items-center">
         <h5 class="card-title mb-0 fw-bold">
-          <i class="fa-solid fa-list-check text-primary me-2"></i>Moje aktivne
-          prijave
+          <i class="fa-solid fa-list-check text-primary me-2"></i>Moje prijave
         </h5>
-        <span class="badge bg-primary">Ukupno prijava: 4</span>
+        <span class="badge bg-primary" id="resident-requests-count">Ukupno: 0</span>
       </div>
       <div class="card-body p-0">
         <div class="table-responsive">
@@ -84,44 +115,18 @@
             <thead class="table-light">
               <tr>
                 <th>ID</th>
-                <th>Naslov</th>
+                <th>Naslov i detalji</th>
                 <th>Kategorija</th>
                 <th>Prioritet</th>
                 <th>Status</th>
+                <th class="text-end">Akcije</th>
               </tr>
             </thead>
-            <tbody>
+            <tbody id="resident-requests-tbody">
               <tr>
-                <td>#101</td>
-                <td class="fw-semibold">Kvar na ulaznim vratima haustora</td>
-                <td>Krov i zajedničke prostorije</td>
-                <td>
-                  <span class="badge badge-priority-medium">Srednji</span>
+                <td colspan="6" class="text-center text-muted py-4">
+                  Učitavanje prijava...
                 </td>
-                <td>
-                  <span class="badge badge-status-inprogress">U toku</span>
-                </td>
-              </tr>
-              <tr>
-                <td>#102</td>
-                <td class="fw-semibold">Curenje glavnog ventila u podrumu</td>
-                <td>Vodoinstalacije</td>
-                <td><span class="badge badge-priority-urgent">Hitan</span></td>
-                <td><span class="badge badge-status-resolved">Riješeno</span></td>
-              </tr>
-              <tr>
-                <td>#103</td>
-                <td class="fw-semibold">Zamjena sijalica na 4. spratu</td>
-                <td>Elektroinstalacije</td>
-                <td><span class="badge badge-priority-low">Nizak</span></td>
-                <td><span class="badge badge-status-pending">Na čekanju</span></td>
-              </tr>
-              <tr>
-                <td>#104</td>
-                <td class="fw-semibold">Zahtjev za ugradnju privatne klime</td>
-                <td>Grijanje</td>
-                <td><span class="badge badge-priority-high">Visok</span></td>
-                <td><span class="badge badge-status-rejected">Odbijeno</span></td>
               </tr>
             </tbody>
           </table>
