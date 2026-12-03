@@ -959,13 +959,95 @@
     const queryInput = document.getElementById("geocode-query-input");
     const searchBtn = document.getElementById("geocode-search-btn");
     const resultsBox = document.getElementById("geocode-results-box");
+    const mapContainer = document.getElementById("buildings-leaflet-map");
     const managerMode = HaustorAPI.isManager();
+
+    let map = null;
+    let buildingMarkersLayer = null;
+    let searchMarkerLayer = null;
+    const buildingMarkersById = new Map();
+
+    if (mapContainer && typeof window.L !== "undefined") {
+      map = window.L.map(mapContainer).setView([43.8563, 18.4131], 13);
+      window.L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
+        maxZoom: 19,
+        attribution: "&copy; OpenStreetMap contributors",
+      }).addTo(map);
+      buildingMarkersLayer = window.L.layerGroup().addTo(map);
+      searchMarkerLayer = window.L.layerGroup().addTo(map);
+    } else if (mapContainer) {
+      mapContainer.innerHTML =
+        '<div class="h-100 d-flex align-items-center justify-content-center text-muted small p-3 text-center">Interaktivna karta trenutno nije dostupna (provjerite internet konekciju). Koordinate zgrada su prikazane ispod.</div>';
+    }
+
+    function renderBuildingMarkers(list) {
+      if (!map || !buildingMarkersLayer) return;
+      buildingMarkersLayer.clearLayers();
+      buildingMarkersById.clear();
+
+      const coords = [];
+      list.forEach((b) => {
+        if (
+          b.latitude === null ||
+          b.latitude === undefined ||
+          b.longitude === null ||
+          b.longitude === undefined ||
+          b.latitude === "" ||
+          b.longitude === ""
+        ) {
+          return;
+        }
+        const lat = Number(b.latitude);
+        const lon = Number(b.longitude);
+        if (Number.isNaN(lat) || Number.isNaN(lon)) return;
+
+        const marker = window.L.marker([lat, lon]).bindPopup(
+          `<strong>${esc(b.name)}</strong><br>${esc(b.address)}, ${esc(b.postal_code)} ${esc(b.city)}<br><small>Spratovi: ${esc(b.total_floors)} &middot; Upravitelj: ${esc(b.manager_name || "Nedodijeljeno")}</small>`
+        );
+        marker.addTo(buildingMarkersLayer);
+        buildingMarkersById.set(String(b.id), marker);
+        coords.push([lat, lon]);
+      });
+
+      if (coords.length === 1) {
+        map.setView(coords[0], 16);
+      } else if (coords.length > 1) {
+        map.fitBounds(coords, { padding: [35, 35], maxZoom: 15 });
+      }
+    }
+
+    function showSearchPin(lat, lon, label) {
+      if (!map || !searchMarkerLayer) return;
+      searchMarkerLayer.clearLayers();
+      const pin = window.L.circleMarker([lat, lon], {
+        radius: 9,
+        color: "#EA580C",
+        fillColor: "#EA580C",
+        fillOpacity: 0.85,
+        weight: 2,
+      })
+        .bindPopup(
+          `<strong>Pronađena lokacija</strong><br>${esc(label)}<br><code>${esc(Number(lat).toFixed(5))}, ${esc(Number(lon).toFixed(5))}</code>`
+        )
+        .addTo(searchMarkerLayer);
+      map.setView([lat, lon], 16);
+      pin.openPopup();
+    }
 
     function renderBuildingCards(filterId) {
       const list =
         filterId && filterId !== "all"
           ? buildings.filter((b) => String(b.id) === String(filterId))
           : buildings;
+
+      renderBuildingMarkers(list);
+
+      if (filterId && filterId !== "all") {
+        const marker = buildingMarkersById.get(String(filterId));
+        if (marker) {
+          marker.openPopup();
+        }
+      }
 
       if (!list.length) {
         grid.innerHTML =
@@ -975,6 +1057,20 @@
 
       grid.innerHTML = list
         .map((b) => {
+          const hasCoords =
+            b.latitude !== null &&
+            b.latitude !== undefined &&
+            b.longitude !== null &&
+            b.longitude !== undefined &&
+            b.latitude !== "" &&
+            b.longitude !== "";
+          const focusBtn = hasCoords
+            ? `
+              <button type="button" class="btn btn-outline-secondary btn-sm mt-2 w-100" data-focus-building="${esc(b.id)}">
+                <i class="fa-solid fa-map-pin me-1"></i> Prikaži na karti
+              </button>
+            `
+            : "";
           const geocodeAction = managerMode
             ? `
               <button type="button" class="btn btn-outline-primary btn-sm mt-2 w-100" data-map-geocode="${esc(b.id)}">
@@ -1000,6 +1096,7 @@
                   <div class="small mt-auto">
                     Koordinate: ${osmLink(b.latitude, b.longitude)}
                   </div>
+                  ${focusBtn}
                   ${geocodeAction}
                 </div>
               </div>
@@ -1051,13 +1148,14 @@
             <div class="alert alert-warning mb-0 small">
               <i class="fa-solid fa-triangle-exclamation me-1"></i>
               <strong>Vanjski servis privremeno nedostupan:</strong> ${esc(res.message || "OpenStreetMap Nominatim trenutno nije dostupan.")}
-              <div class="mt-1 text-muted">Postojeće koordinate zgrada u bazi ostaju dostupne ispod.</div>
+              <div class="mt-1 text-muted">Postojeće koordinate zgrada u bazi ostaju prikazane na karti i ispod.</div>
             </div>
           `;
           return;
         }
 
         if (!res.results || !res.results.length) {
+          if (searchMarkerLayer) searchMarkerLayer.clearLayers();
           resultsBox.innerHTML = `
             <div class="text-center text-muted py-2 small">
               Nema pronađenih lokacija za upit "<strong>${esc(query)}</strong>".
@@ -1066,21 +1164,32 @@
           return;
         }
 
+        const first = res.results[0];
+        showSearchPin(first.latitude, first.longitude, first.display_name);
+
         resultsBox.innerHTML = `
           <div class="small fw-semibold text-muted mb-2">
-            Pronađeno rezultata (${res.results.length}) — izvor: ${esc(res.provider)}
+            Pronađeno rezultata (${res.results.length}) — izvor: ${esc(res.provider)} (kliknite rezultat za prikaz na karti)
           </div>
           <div class="list-group list-group-flush rounded-2 border">
             ${res.results
               .map(
-                (item) => `
+                (item, idx) => `
               <div class="list-group-item d-flex flex-wrap justify-content-between align-items-center gap-2">
-                <div>
-                  <div class="fw-semibold small">${esc(item.display_name)}</div>
+                <button
+                  type="button"
+                  class="btn btn-link text-start text-decoration-none p-0 text-dark"
+                  data-search-result-lat="${esc(item.latitude)}"
+                  data-search-result-lon="${esc(item.longitude)}"
+                  data-search-result-label="${esc(item.display_name)}"
+                >
+                  <div class="fw-semibold small">
+                    <i class="fa-solid fa-location-dot text-danger me-1"></i>${esc(item.display_name)}
+                  </div>
                   <div class="text-muted" style="font-size: 0.78rem">
                     ${esc(item.city || "")} ${esc(item.postal_code || "")} ${esc(item.country || "")}
                   </div>
-                </div>
+                </button>
                 <div class="small text-nowrap">${osmLink(item.latitude, item.longitude)}</div>
               </div>
             `
@@ -1100,7 +1209,36 @@
       }
     });
 
+    resultsBox.addEventListener("click", (event) => {
+      const btn = event.target.closest("[data-search-result-lat]");
+      if (!btn) return;
+      const lat = Number(btn.getAttribute("data-search-result-lat"));
+      const lon = Number(btn.getAttribute("data-search-result-lon"));
+      const label = btn.getAttribute("data-search-result-label") || "";
+      if (!Number.isNaN(lat) && !Number.isNaN(lon)) {
+        showSearchPin(lat, lon, label);
+        if (mapContainer) {
+          mapContainer.scrollIntoView({ behavior: "smooth", block: "nearest" });
+        }
+      }
+    });
+
     grid.addEventListener("click", async (event) => {
+      const focusBtn = event.target.closest("[data-focus-building]");
+      if (focusBtn) {
+        const id = focusBtn.getAttribute("data-focus-building");
+        const b = buildings.find((item) => String(item.id) === String(id));
+        const marker = buildingMarkersById.get(String(id));
+        if (map && b && marker) {
+          map.setView([Number(b.latitude), Number(b.longitude)], 16);
+          marker.openPopup();
+          if (mapContainer) {
+            mapContainer.scrollIntoView({ behavior: "smooth", block: "nearest" });
+          }
+        }
+        return;
+      }
+
       const btn = event.target.closest("[data-map-geocode]");
       if (!btn) return;
       const id = btn.getAttribute("data-map-geocode");
