@@ -7,6 +7,7 @@
  */
 
 Flight::route('GET /geocode', function (): void {
+    Flight::requireAuth();
     $query = Flight::request()->query['q'];
     $limit = Flight::request()->query['limit'];
     $countryCodes = Flight::request()->query['countrycodes'];

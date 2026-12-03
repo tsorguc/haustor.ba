@@ -19,8 +19,26 @@ class MaintenanceRequestService
         $this->dao = $dao ?? new MaintenanceRequestDao();
     }
 
-    public function getAll(array $filters = []): array
+    public function getAll(array $filters = [], ?array $authUser = null): array
     {
+        if ($authUser !== null && ($authUser['role'] ?? '') === 'resident') {
+            $requests = $this->dao->get_by_user((int) $authUser['id']);
+            if (isset($filters['status']) && $filters['status'] !== '') {
+                $status = trim((string) $filters['status']);
+                if (!in_array($status, self::ALLOWED_STATUSES, true)) {
+                    throw new InvalidArgumentException(
+                        'Invalid status filter. Allowed values: pending, in_progress, resolved, rejected.',
+                        400
+                    );
+                }
+                return array_values(array_filter(
+                    $requests,
+                    static fn (array $req): bool => ($req['status'] ?? '') === $status
+                ));
+            }
+            return $requests;
+        }
+
         if (isset($filters['building_id']) && $filters['building_id'] !== '') {
             return $this->dao->get_by_building($this->validatePositiveInt($filters['building_id'], 'building_id'));
         }
@@ -43,7 +61,7 @@ class MaintenanceRequestService
         return $this->dao->get_all();
     }
 
-    public function getById($id): array
+    public function getById($id, ?array $authUser = null): array
     {
         $requestId = $this->validatePositiveInt($id, 'id');
         $request = $this->dao->get_by_id($requestId);
@@ -52,11 +70,27 @@ class MaintenanceRequestService
             throw new RuntimeException('Maintenance request not found.', 404);
         }
 
+        if (
+            $authUser !== null &&
+            ($authUser['role'] ?? '') === 'resident' &&
+            (int) $request['reported_by_user_id'] !== (int) $authUser['id']
+        ) {
+            throw new RuntimeException('Access denied. You can only view your own maintenance requests.', 403);
+        }
+
         return $request;
     }
 
-    public function create(array $data): array
+    public function create(array $data, ?array $authUser = null): array
     {
+        if ($authUser !== null && ($authUser['role'] ?? '') === 'resident') {
+            $data['reported_by_user_id'] = (int) $authUser['id'];
+            $data['status'] = 'pending';
+            $data['resolution_notes'] = null;
+            $data['resolved_at'] = null;
+        } elseif ($authUser !== null && !array_key_exists('reported_by_user_id', $data)) {
+            $data['reported_by_user_id'] = (int) $authUser['id'];
+        }
         foreach (['building_id', 'reported_by_user_id', 'category_id'] as $requiredFk) {
             if (!array_key_exists($requiredFk, $data)) {
                 throw new InvalidArgumentException(sprintf('Field "%s" is required.', $requiredFk), 400);
@@ -122,13 +156,30 @@ class MaintenanceRequestService
         ]);
     }
 
-    public function update($id, array $data): array
+    public function update($id, array $data, ?array $authUser = null): array
     {
         $requestId = $this->validatePositiveInt($id, 'id');
         $existing = $this->dao->get_by_id($requestId);
 
         if ($existing === null) {
             throw new RuntimeException('Maintenance request not found.', 404);
+        }
+
+        if ($authUser !== null && ($authUser['role'] ?? '') === 'resident') {
+            if ((int) $existing['reported_by_user_id'] !== (int) $authUser['id']) {
+                throw new RuntimeException('Access denied. You can only modify your own maintenance requests.', 403);
+            }
+            if (($existing['status'] ?? '') !== 'pending') {
+                throw new RuntimeException('Access denied. Only pending maintenance requests can be edited by residents.', 403);
+            }
+            if (
+                array_key_exists('status', $data) ||
+                array_key_exists('resolution_notes', $data) ||
+                array_key_exists('resolved_at', $data) ||
+                array_key_exists('reported_by_user_id', $data)
+            ) {
+                throw new RuntimeException('Access denied. Residents cannot change request status or resolution fields.', 403);
+            }
         }
 
         $payload = [];
@@ -200,9 +251,22 @@ class MaintenanceRequestService
         return $updated;
     }
 
-    public function delete($id): bool
+    public function delete($id, ?array $authUser = null): bool
     {
         $requestId = $this->validatePositiveInt($id, 'id');
+
+        if ($authUser !== null && ($authUser['role'] ?? '') === 'resident') {
+            $existing = $this->dao->get_by_id($requestId);
+            if ($existing === null) {
+                throw new RuntimeException('Maintenance request not found.', 404);
+            }
+            if ((int) $existing['reported_by_user_id'] !== (int) $authUser['id']) {
+                throw new RuntimeException('Access denied. You can only delete your own maintenance requests.', 403);
+            }
+            if (($existing['status'] ?? '') !== 'pending') {
+                throw new RuntimeException('Access denied. Only pending maintenance requests can be cancelled by residents.', 403);
+            }
+        }
 
         if (!$this->dao->delete($requestId)) {
             throw new RuntimeException('Maintenance request not found.', 404);

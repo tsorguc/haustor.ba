@@ -7,6 +7,8 @@
  * outages never crash core application flows.
  */
 
+require_once __DIR__ . '/../middleware/LoggingMiddleware.php';
+
 class GeocodingService
 {
     private const DEFAULT_BASE_URL = 'https://nominatim.openstreetmap.org';
@@ -118,6 +120,8 @@ class GeocodingService
                 ];
             }
 
+            $this->logExternalCall($cleanQuery, count($results), false);
+
             return [
                 'query'     => $cleanQuery,
                 'provider'  => 'OpenStreetMap Nominatim',
@@ -127,6 +131,7 @@ class GeocodingService
             ];
         } catch (Throwable $e) {
             $this->logExternalError($cleanQuery, $e->getMessage());
+            $this->logExternalCall($cleanQuery, 0, true);
 
             return [
                 'query'     => $cleanQuery,
@@ -201,6 +206,20 @@ class GeocodingService
         }
 
         return (string) $body;
+    }
+
+    private function logExternalCall(string $query, int $resultCount, bool $fallback): void
+    {
+        $logger = new LoggingMiddleware();
+        $logger->logEvent(
+            'EXTERNAL_API',
+            sprintf(
+                'provider=Nominatim | query="%s" | results=%d | fallback=%s',
+                $query,
+                $resultCount,
+                $fallback ? 'true' : 'false'
+            )
+        );
     }
 
     private function logExternalError(string $query, string $reason): void

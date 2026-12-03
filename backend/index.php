@@ -31,10 +31,22 @@ if (file_exists($configPath)) {
 
 require_once __DIR__ . '/middleware/LoggingMiddleware.php';
 require_once __DIR__ . '/middleware/ErrorMiddleware.php';
+require_once __DIR__ . '/middleware/AuthMiddleware.php';
+
+// Basic CORS headers for SPA / AJAX clients
+header('Access-Control-Allow-Origin: *');
+header('Access-Control-Allow-Methods: GET, POST, PUT, DELETE, OPTIONS');
+header('Access-Control-Allow-Headers: Content-Type, Authorization');
+
+if (($_SERVER['REQUEST_METHOD'] ?? '') === 'OPTIONS') {
+    http_response_code(204);
+    exit;
+}
 
 // Configure FlightPHP error handling
 Flight::set('flight.handle_errors', true);
 Flight::set('flight.log_errors', false);
+Flight::set('auth_user', null);
 
 // Register request logging and JSON error middleware
 $loggingMiddleware = new LoggingMiddleware();
@@ -60,6 +72,8 @@ Flight::map('getJsonBody', function (): array {
 });
 
 // Lazily register service layer instances
+Flight::register('authService', AuthService::class, [null, $loggingMiddleware]);
+Flight::register('authMiddleware', AuthMiddleware::class);
 Flight::register('userService', UserService::class);
 Flight::register('buildingService', BuildingService::class);
 Flight::register('apartmentService', ApartmentService::class);
@@ -67,12 +81,24 @@ Flight::register('categoryService', CategoryService::class);
 Flight::register('maintenanceRequestService', MaintenanceRequestService::class);
 Flight::register('geocodingService', GeocodingService::class);
 
+// Map reusable JWT authentication and role-based authorization helpers
+Flight::map('requireAuth', function (): array {
+    return Flight::authMiddleware()->requireAuth();
+});
+
+Flight::map('requireRole', function (array $allowedRoles): array {
+    return Flight::authMiddleware()->requireRole($allowedRoles);
+});
+
 // Root API health endpoint
 Flight::route('GET /', function (): void {
     Flight::json([
         'name'      => 'Haustor.ba REST API',
         'status'    => 'ok',
         'endpoints' => [
+            '/auth/register',
+            '/auth/login',
+            '/auth/me',
             '/users',
             '/buildings',
             '/apartments',
@@ -83,7 +109,8 @@ Flight::route('GET /', function (): void {
     ], 200);
 });
 
-// Load entity route definitions
+// Load route definitions
+require_once __DIR__ . '/routes/auth.php';
 require_once __DIR__ . '/routes/users.php';
 require_once __DIR__ . '/routes/buildings.php';
 require_once __DIR__ . '/routes/apartments.php';

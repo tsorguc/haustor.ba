@@ -28,6 +28,12 @@ if (!defined('DB_PASSWORD')) {
 if (!defined('JWT_SECRET')) {
     define('JWT_SECRET', 'replace_with_a_strong_random_jwt_secret_key');
 }
+if (!defined('JWT_EXPIRATION_SECONDS')) {
+    define('JWT_EXPIRATION_SECONDS', 7200);
+}
+if (!defined('JWT_ISSUER')) {
+    define('JWT_ISSUER', 'haustor.ba');
+}
 
 if (!defined('EXTERNAL_API_KEY')) {
     define('EXTERNAL_API_KEY', 'replace_with_your_external_api_key');
@@ -44,15 +50,17 @@ if (!defined('NOMINATIM_USER_AGENT')) {
 }
 
 return [
-    'DB_HOST'              => DB_HOST,
-    'DB_PORT'              => DB_PORT,
-    'DB_NAME'              => DB_NAME,
-    'DB_USER'              => DB_USER,
-    'DB_PASS'              => DB_PASS,
-    'DB_PASSWORD'          => DB_PASSWORD,
-    'JWT_SECRET'           => JWT_SECRET,
-    'EXTERNAL_API_KEY'     => EXTERNAL_API_KEY,
-    'NOMINATIM_BASE_URL'   => NOMINATIM_BASE_URL,
-    'NOMINATIM_TIMEOUT'    => NOMINATIM_TIMEOUT,
-    'NOMINATIM_USER_AGENT' => NOMINATIM_USER_AGENT,
+    'DB_HOST'                => DB_HOST,
+    'DB_PORT'                => DB_PORT,
+    'DB_NAME'                => DB_NAME,
+    'DB_USER'                => DB_USER,
+    'DB_PASS'                => DB_PASS,
+    'DB_PASSWORD'            => DB_PASSWORD,
+    'JWT_SECRET'             => JWT_SECRET,
+    'JWT_EXPIRATION_SECONDS' => JWT_EXPIRATION_SECONDS,
+    'JWT_ISSUER'             => JWT_ISSUER,
+    'EXTERNAL_API_KEY'       => EXTERNAL_API_KEY,
+    'NOMINATIM_BASE_URL'     => NOMINATIM_BASE_URL,
+    'NOMINATIM_TIMEOUT'      => NOMINATIM_TIMEOUT,
+    'NOMINATIM_USER_AGENT'   => NOMINATIM_USER_AGENT,
 ];

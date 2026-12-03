@@ -53,18 +53,49 @@ class LoggingMiddleware
             ? $outcome
             : $this->resolveOutcome($statusCode);
 
+        [$user, $role] = $this->resolveUserContext();
+
         $entry = sprintf(
-            "[%s] %s %s | status=%d | outcome=%s%s",
+            "[%s] %s %s | status=%d | user=%s | role=%s | outcome=%s%s",
             date('Y-m-d H:i:s'),
             strtoupper($method),
             $uri,
             $statusCode,
+            $user,
+            $role,
             $resolvedOutcome,
             PHP_EOL
         );
 
         @file_put_contents($this->logFile, $entry, FILE_APPEND | LOCK_EX);
         $this->hasLogged = true;
+    }
+
+    /**
+     * Append a structured domain/security/external-API event to info.log.
+     */
+    public function logEvent(string $event, string $details, ?string $user = null, ?string $role = null): void
+    {
+        $logDir = dirname($this->logFile);
+        if (!is_dir($logDir)) {
+            @mkdir($logDir, 0775, true);
+        }
+
+        [$ctxUser, $ctxRole] = $this->resolveUserContext();
+        $resolvedUser = ($user !== null && $user !== '') ? $user : $ctxUser;
+        $resolvedRole = ($role !== null && $role !== '') ? $role : $ctxRole;
+
+        $entry = sprintf(
+            "[%s] [%s] user=%s | role=%s | %s%s",
+            date('Y-m-d H:i:s'),
+            strtoupper($event),
+            $resolvedUser,
+            $resolvedRole,
+            str_replace(["\r", "\n"], ' ', $details),
+            PHP_EOL
+        );
+
+        @file_put_contents($this->logFile, $entry, FILE_APPEND | LOCK_EX);
     }
 
     /**
@@ -113,6 +144,24 @@ class LoggingMiddleware
 
         $code = http_response_code();
         return is_int($code) && $code >= 100 ? $code : 200;
+    }
+
+    private function resolveUserContext(): array
+    {
+        if (class_exists('Flight')) {
+            $authUser = Flight::get('auth_user');
+            if (is_array($authUser)) {
+                $email = isset($authUser['email']) && $authUser['email'] !== ''
+                    ? (string) $authUser['email']
+                    : 'user#' . (int) ($authUser['id'] ?? 0);
+                $role = isset($authUser['role']) && $authUser['role'] !== ''
+                    ? (string) $authUser['role']
+                    : 'unknown';
+                return [$email, $role];
+            }
+        }
+
+        return ['guest', 'anonymous'];
     }
 
     private function resolveOutcome(int $statusCode): string
