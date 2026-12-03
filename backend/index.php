@@ -6,6 +6,8 @@
  * lazy service bindings, and CRUD routes for all core entities.
  */
 
+ini_set('display_errors', '0');
+
 $autoloadPath = __DIR__ . '/../vendor/autoload.php';
 if (!file_exists($autoloadPath)) {
     http_response_code(500);
@@ -63,6 +65,7 @@ Flight::register('buildingService', BuildingService::class);
 Flight::register('apartmentService', ApartmentService::class);
 Flight::register('categoryService', CategoryService::class);
 Flight::register('maintenanceRequestService', MaintenanceRequestService::class);
+Flight::register('geocodingService', GeocodingService::class);
 
 // Root API health endpoint
 Flight::route('GET /', function (): void {
@@ -75,6 +78,7 @@ Flight::route('GET /', function (): void {
             '/apartments',
             '/categories',
             '/maintenance-requests',
+            '/geocode',
         ],
     ], 200);
 });
@@ -85,5 +89,6 @@ require_once __DIR__ . '/routes/buildings.php';
 require_once __DIR__ . '/routes/apartments.php';
 require_once __DIR__ . '/routes/categories.php';
 require_once __DIR__ . '/routes/maintenance_requests.php';
+require_once __DIR__ . '/routes/geocoding.php';
 
 Flight::start();

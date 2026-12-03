@@ -33,13 +33,26 @@ if (!defined('EXTERNAL_API_KEY')) {
     define('EXTERNAL_API_KEY', 'replace_with_your_external_api_key');
 }
 
+if (!defined('NOMINATIM_BASE_URL')) {
+    define('NOMINATIM_BASE_URL', 'https://nominatim.openstreetmap.org');
+}
+if (!defined('NOMINATIM_TIMEOUT')) {
+    define('NOMINATIM_TIMEOUT', 5);
+}
+if (!defined('NOMINATIM_USER_AGENT')) {
+    define('NOMINATIM_USER_AGENT', 'Haustor.ba/1.0 (IT-2001 Web Programming)');
+}
+
 return [
-    'DB_HOST'          => DB_HOST,
-    'DB_PORT'          => DB_PORT,
-    'DB_NAME'          => DB_NAME,
-    'DB_USER'          => DB_USER,
-    'DB_PASS'          => DB_PASS,
-    'DB_PASSWORD'      => DB_PASSWORD,
-    'JWT_SECRET'       => JWT_SECRET,
-    'EXTERNAL_API_KEY' => EXTERNAL_API_KEY,
+    'DB_HOST'              => DB_HOST,
+    'DB_PORT'              => DB_PORT,
+    'DB_NAME'              => DB_NAME,
+    'DB_USER'              => DB_USER,
+    'DB_PASS'              => DB_PASS,
+    'DB_PASSWORD'          => DB_PASSWORD,
+    'JWT_SECRET'           => JWT_SECRET,
+    'EXTERNAL_API_KEY'     => EXTERNAL_API_KEY,
+    'NOMINATIM_BASE_URL'   => NOMINATIM_BASE_URL,
+    'NOMINATIM_TIMEOUT'    => NOMINATIM_TIMEOUT,
+    'NOMINATIM_USER_AGENT' => NOMINATIM_USER_AGENT,
 ];

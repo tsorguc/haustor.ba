@@ -26,6 +26,8 @@ tags:
     description: Standardized maintenance issue categories
   - name: Maintenance Requests
     description: Maintenance ticket reporting and lifecycle tracking
+  - name: Geocoding
+    description: External address geocoding via OpenStreetMap Nominatim
 
 paths:
   /:
@@ -251,6 +253,30 @@ paths:
         '500':
           $ref: '#/components/responses/InternalServerError'
 
+  /buildings/{id}/geocode:
+    parameters:
+      - $ref: '#/components/parameters/ResourceId'
+    post:
+      tags: [Buildings, Geocoding]
+      summary: Geocode a building address via OpenStreetMap Nominatim
+      description: >-
+        Queries OpenStreetMap Nominatim for the building's address and updates
+        its latitude and longitude if found. Falls back gracefully without
+        failing when the external API is unreachable.
+      responses:
+        '200':
+          description: Geocoding attempt completed (updated or graceful fallback)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BuildingGeocodeResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
   /apartments:
     get:
       tags: [Apartments]
@@ -445,6 +471,8 @@ paths:
           $ref: '#/components/responses/BadRequest'
         '404':
           $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
         '500':
           $ref: '#/components/responses/InternalServerError'
 
@@ -562,6 +590,51 @@ paths:
         '500':
           $ref: '#/components/responses/InternalServerError'
 
+  /geocode:
+    get:
+      tags: [Geocoding]
+      summary: Search address coordinates via OpenStreetMap Nominatim
+      description: >-
+        Proxies address lookup requests to the external OpenStreetMap Nominatim
+        service with explicit timeout and graceful fallback handling.
+      parameters:
+        - name: q
+          in: query
+          required: true
+          description: Street address or location query (max 200 characters)
+          schema:
+            type: string
+            minLength: 1
+            maxLength: 200
+            example: Grbavička 14, Sarajevo
+        - name: limit
+          in: query
+          required: false
+          description: Maximum number of results to return (1-10)
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 10
+            default: 5
+        - name: countrycodes
+          in: query
+          required: false
+          description: Comma-separated ISO-3166-1 alpha-2 country codes
+          schema:
+            type: string
+            default: ba
+      responses:
+        '200':
+          description: Normalized geocoding results (or graceful fallback response when unavailable)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GeocodeResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
 components:
   parameters:
     ResourceId:
@@ -598,6 +671,15 @@ components:
           example:
             error: User not found.
             status: 404
+    Conflict:
+      description: Operation conflicts with existing data or referential constraints
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+          example:
+            error: Cannot delete record because it is referenced by other records.
+            status: 409
     InternalServerError:
       description: Unexpected server or database error
       content:
@@ -1107,3 +1189,74 @@ components:
           type: string
           format: date-time
           nullable: true
+
+    GeocodeResult:
+      type: object
+      properties:
+        display_name:
+          type: string
+          example: Grbavička 14, Novo Sarajevo, Sarajevo, 71000, Bosna i Hercegovina
+        latitude:
+          type: number
+          format: double
+          example: 43.8516
+        longitude:
+          type: number
+          format: double
+          example: 18.3964
+        city:
+          type: string
+          nullable: true
+          example: Sarajevo
+        postal_code:
+          type: string
+          nullable: true
+          example: '71000'
+        country:
+          type: string
+          nullable: true
+          example: Bosna i Hercegovina
+
+    GeocodeResponse:
+      type: object
+      required: [query, provider, available, fallback, results]
+      properties:
+        query:
+          type: string
+          example: Grbavička 14, Sarajevo
+        provider:
+          type: string
+          example: OpenStreetMap Nominatim
+        available:
+          type: boolean
+          example: true
+        fallback:
+          type: boolean
+          example: false
+        message:
+          type: string
+          nullable: true
+          description: Present when external API fallback is triggered
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/GeocodeResult'
+
+    BuildingGeocodeResponse:
+      type: object
+      required: [building, geocoded, fallback, provider, message]
+      properties:
+        building:
+          $ref: '#/components/schemas/Building'
+        geocoded:
+          type: boolean
+          example: true
+        fallback:
+          type: boolean
+          example: false
+        provider:
+          type: string
+          example: OpenStreetMap Nominatim
+        message:
+          type: string
+          example: Building coordinates updated successfully.

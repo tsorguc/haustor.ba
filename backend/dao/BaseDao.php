@@ -7,7 +7,12 @@
  * for all entity DAO classes.
  */
 
-require_once __DIR__ . '/../config/config.php';
+$configFile = __DIR__ . '/../config/config.php';
+if (file_exists($configFile)) {
+    require_once $configFile;
+} else {
+    require_once __DIR__ . '/../config/config.example.php';
+}
 
 class BaseDao
 {
@@ -116,6 +121,20 @@ class BaseDao
             return $stmt;
         } catch (PDOException $e) {
             $this->logError('Query execution failed', $e);
+
+            if ((string) $e->getCode() === '23000') {
+                $driverCode = isset($e->errorInfo[1]) ? (int) $e->errorInfo[1] : 0;
+                if ($driverCode === 1451) {
+                    throw new RuntimeException('Cannot delete record because it is referenced by other records.', 409);
+                }
+                if ($driverCode === 1452) {
+                    throw new InvalidArgumentException('Referenced related record does not exist.', 400);
+                }
+                if ($driverCode === 1062) {
+                    throw new InvalidArgumentException('A record with these unique values already exists.', 409);
+                }
+            }
+
             throw new RuntimeException('Greška pri izvršavanju upita u bazi podataka.');
         }
     }

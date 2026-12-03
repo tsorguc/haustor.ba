@@ -214,9 +214,9 @@ cd C:/xampp/htdocs/haustor.ba
 ### Step 2: Import the Database Schema
 1. Open **phpMyAdmin** (`http://localhost/phpmyadmin`) or your preferred MySQL client.
 2. Create a new database named `haustor_db` (UTF-8 / `utf8mb4_unicode_ci`).
-3. Import the SQL dump file from the `docs/` or `backend/` directory:
+3. Import the SQL dump file from the `backend/` directory:
    ```bash
-   mysql -u root -p haustor_db < docs/haustor_db.sql
+   mysql -u root -p haustor_db < backend/haustor.sql
    ```
 
 ### Step 3: Configure Backend Environment
@@ -231,7 +231,6 @@ cd C:/xampp/htdocs/haustor.ba
 
 ### Step 4: Install Backend Dependencies & Run
 ```bash
-cd backend
 composer install
 ```
 Start Apache and MySQL via XAMPP Control Panel and navigate to `http://localhost/haustor.ba/frontend/` in your browser.
@@ -240,7 +239,7 @@ Start Apache and MySQL via XAMPP Control Panel and navigate to `http://localhost
 
 ## 7. API Documentation & Live Deployment
 
-- **Swagger / OpenAPI Documentation:** `[TBD — http://localhost/haustor.ba/backend/docs/]`
+- **Swagger / OpenAPI Documentation:** [`docs/openapi.yaml`](docs/openapi.yaml) (Swagger UI at `http://localhost/haustor.ba/docs/`)
 - **Live Deployment URL:** `[TBD — Placeholder for Production URL]`
 - **Database Schema & ERD:** See [`docs/DATABASE_SCHEMA.md`](docs/DATABASE_SCHEMA.md)
 - **AI Usage Log:** See [`docs/AI_LOG.md`](docs/AI_LOG.md)

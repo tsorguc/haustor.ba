@@ -8,6 +8,7 @@
  *   POST   /buildings
  *   PUT    /buildings/@id
  *   DELETE /buildings/@id
+ *   POST   /buildings/@id/geocode
  */
 
 Flight::route('GET /buildings', function (): void {
@@ -36,4 +37,9 @@ Flight::route('PUT /buildings/@id', function ($id): void {
 Flight::route('DELETE /buildings/@id', function ($id): void {
     Flight::buildingService()->delete($id);
     Flight::json(['message' => 'Building deleted successfully.'], 200);
+});
+
+Flight::route('POST /buildings/@id/geocode', function ($id): void {
+    $result = Flight::buildingService()->geocode($id, Flight::geocodingService());
+    Flight::json($result, 200);
 });

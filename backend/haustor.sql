@@ -141,11 +141,11 @@ CREATE TABLE `maintenance_requests` (
 -- 1. Seed Users (Managers & Residents)
 -- Password hashes correspond to bcrypt hash of 'Haustor123!'
 INSERT INTO `users` (`id`, `full_name`, `email`, `password_hash`, `phone`, `role`) VALUES
-  (1, 'Tarik Sorguč', 'tarik.sorguc@haustor.ba', '$2y$10$92IXUNpkjO0rOQ5byMi.Ye4oKoEa3Ro9llC/.og/at2.uheWG/igi', '+387 61 111 222', 'manager'),
-  (2, 'Adnan Kovačević', 'adnan.kovacevic@haustor.ba', '$2y$10$92IXUNpkjO0rOQ5byMi.Ye4oKoEa3Ro9llC/.og/at2.uheWG/igi', '+387 61 222 333', 'manager'),
-  (3, 'Damir Sorguč', 'damir.sorguc@gmail.com', '$2y$10$92IXUNpkjO0rOQ5byMi.Ye4oKoEa3Ro9llC/.og/at2.uheWG/igi', '+387 62 333 444', 'resident'),
-  (4, 'Amal Sorguč', 'amal.sorguc@gmail.com', '$2y$10$92IXUNpkjO0rOQ5byMi.Ye4oKoEa3Ro9llC/.og/at2.uheWG/igi', '+387 61 444 555', 'resident'),
-  (5, 'Lejla Hadžić', 'lejla.hadzic@bih.net.ba', '$2y$10$92IXUNpkjO0rOQ5byMi.Ye4oKoEa3Ro9llC/.og/at2.uheWG/igi', '+387 63 555 666', 'resident');
+  (1, 'Tarik Sorguč', 'tarik.sorguc@haustor.ba', '$2y$10$pvqNLsm4pHcnOHSsu7YGKucwDV6WoZ.ZgbpaB9BFiZsFg05Q1edii', '+387 61 111 222', 'manager'),
+  (2, 'Adnan Kovačević', 'adnan.kovacevic@haustor.ba', '$2y$10$pvqNLsm4pHcnOHSsu7YGKucwDV6WoZ.ZgbpaB9BFiZsFg05Q1edii', '+387 61 222 333', 'manager'),
+  (3, 'Damir Sorguč', 'damir.sorguc@gmail.com', '$2y$10$pvqNLsm4pHcnOHSsu7YGKucwDV6WoZ.ZgbpaB9BFiZsFg05Q1edii', '+387 62 333 444', 'resident'),
+  (4, 'Amal Sorguč', 'amal.sorguc@gmail.com', '$2y$10$pvqNLsm4pHcnOHSsu7YGKucwDV6WoZ.ZgbpaB9BFiZsFg05Q1edii', '+387 61 444 555', 'resident'),
+  (5, 'Lejla Hadžić', 'lejla.hadzic@bih.net.ba', '$2y$10$pvqNLsm4pHcnOHSsu7YGKucwDV6WoZ.ZgbpaB9BFiZsFg05Q1edii', '+387 63 555 666', 'resident');
 
 -- 2. Seed Buildings
 INSERT INTO `buildings` (`id`, `name`, `address`, `city`, `postal_code`, `latitude`, `longitude`, `total_floors`, `manager_id`) VALUES

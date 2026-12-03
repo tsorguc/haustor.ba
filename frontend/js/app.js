@@ -12,7 +12,8 @@ document.addEventListener("DOMContentLoaded", () => {
 
   async function navigate() {
     const hash = window.location.hash || "#/login";
-    const viewPath = routes[hash] || routes["#/login"];
+    const activeRoute = routes[hash] ? hash : "#/login";
+    const viewPath = routes[activeRoute];
 
     try {
       const response = await fetch(viewPath);
@@ -21,7 +22,7 @@ document.addEventListener("DOMContentLoaded", () => {
       }
       const html = await response.text();
       appView.innerHTML = html;
-      updateActiveNav(hash);
+      updateActiveNav(activeRoute);
 
       // Zatvori mobilni offcanvas meni nakon odabira stavke na ekranima < 992px
       if (window.innerWidth < 992 && sidebarEl && window.bootstrap) {
