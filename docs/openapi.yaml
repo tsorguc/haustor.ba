@@ -41,7 +41,7 @@ paths:
       summary: API status and endpoint index
       security: []
       responses:
-        '200':
+        "200":
           description: API is running
           content:
             application/json:
@@ -62,27 +62,28 @@ paths:
   /auth/register:
     post:
       tags: [Authentication]
-      summary: Register a new user account and issue a JWT
+      summary: Register a new resident user account and issue a JWT
+      description: Public registration always assigns the "resident" role. Manager accounts are created by an authenticated manager via POST /users.
       security: []
       requestBody:
         required: true
         content:
           application/json:
             schema:
-              $ref: '#/components/schemas/AuthRegisterRequest'
+              $ref: "#/components/schemas/AuthRegisterRequest"
       responses:
-        '201':
+        "201":
           description: Account created and JWT issued
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/AuthResponse'
-        '400':
-          $ref: '#/components/responses/BadRequest'
-        '409':
-          $ref: '#/components/responses/Conflict'
-        '500':
-          $ref: '#/components/responses/InternalServerError'
+                $ref: "#/components/schemas/AuthResponse"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "500":
+          $ref: "#/components/responses/InternalServerError"
 
   /auth/login:
     post:
@@ -94,36 +95,36 @@ paths:
         content:
           application/json:
             schema:
-              $ref: '#/components/schemas/AuthLoginRequest'
+              $ref: "#/components/schemas/AuthLoginRequest"
       responses:
-        '200':
+        "200":
           description: Authentication succeeded and JWT issued
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/AuthResponse'
-        '400':
-          $ref: '#/components/responses/BadRequest'
-        '401':
-          $ref: '#/components/responses/Unauthorized'
-        '500':
-          $ref: '#/components/responses/InternalServerError'
+                $ref: "#/components/schemas/AuthResponse"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "500":
+          $ref: "#/components/responses/InternalServerError"
 
   /auth/me:
     get:
       tags: [Authentication]
       summary: Retrieve the currently authenticated user's profile
       responses:
-        '200':
+        "200":
           description: Authenticated user profile
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/User'
-        '401':
-          $ref: '#/components/responses/Unauthorized'
-        '500':
-          $ref: '#/components/responses/InternalServerError'
+                $ref: "#/components/schemas/User"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "500":
+          $ref: "#/components/responses/InternalServerError"
 
   /users:
     get:
@@ -138,22 +139,22 @@ paths:
             type: string
             enum: [resident, manager]
       responses:
-        '200':
+        "200":
           description: Array of user records (excluding password hashes)
           content:
             application/json:
               schema:
                 type: array
                 items:
-                  $ref: '#/components/schemas/User'
-        '400':
-          $ref: '#/components/responses/BadRequest'
-        '401':
-          $ref: '#/components/responses/Unauthorized'
-        '403':
-          $ref: '#/components/responses/Forbidden'
-        '500':
-          $ref: '#/components/responses/InternalServerError'
+                  $ref: "#/components/schemas/User"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "500":
+          $ref: "#/components/responses/InternalServerError"
     post:
       tags: [Users]
       summary: Create a new user (Manager only)
@@ -162,46 +163,48 @@ paths:
         content:
           application/json:
             schema:
-              $ref: '#/components/schemas/UserCreate'
+              $ref: "#/components/schemas/UserCreate"
       responses:
-        '201':
+        "201":
           description: User created
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/User'
-        '400':
-          $ref: '#/components/responses/BadRequest'
-        '401':
-          $ref: '#/components/responses/Unauthorized'
-        '403':
-          $ref: '#/components/responses/Forbidden'
-        '500':
-          $ref: '#/components/responses/InternalServerError'
+                $ref: "#/components/schemas/User"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "500":
+          $ref: "#/components/responses/InternalServerError"
 
   /users/{id}:
     parameters:
-      - $ref: '#/components/parameters/ResourceId'
+      - $ref: "#/components/parameters/ResourceId"
     get:
       tags: [Users]
       summary: Retrieve a user by ID (Manager only)
       responses:
-        '200':
+        "200":
           description: User record
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/User'
-        '400':
-          $ref: '#/components/responses/BadRequest'
-        '401':
-          $ref: '#/components/responses/Unauthorized'
-        '403':
-          $ref: '#/components/responses/Forbidden'
-        '404':
-          $ref: '#/components/responses/NotFound'
-        '500':
-          $ref: '#/components/responses/InternalServerError'
+                $ref: "#/components/schemas/User"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "500":
+          $ref: "#/components/responses/InternalServerError"
     put:
       tags: [Users]
       summary: Update an existing user (Manager only)
@@ -210,40 +213,42 @@ paths:
         content:
           application/json:
             schema:
-              $ref: '#/components/schemas/UserUpdate'
+              $ref: "#/components/schemas/UserUpdate"
       responses:
-        '200':
+        "200":
           description: Updated user record
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/User'
-        '400':
-          $ref: '#/components/responses/BadRequest'
-        '401':
-          $ref: '#/components/responses/Unauthorized'
-        '403':
-          $ref: '#/components/responses/Forbidden'
-        '404':
-          $ref: '#/components/responses/NotFound'
-        '500':
-          $ref: '#/components/responses/InternalServerError'
+                $ref: "#/components/schemas/User"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "500":
+          $ref: "#/components/responses/InternalServerError"
     delete:
       tags: [Users]
       summary: Delete a user by ID (Manager only)
       responses:
-        '200':
-          $ref: '#/components/responses/DeleteSuccess'
-        '400':
-          $ref: '#/components/responses/BadRequest'
-        '401':
-          $ref: '#/components/responses/Unauthorized'
-        '403':
-          $ref: '#/components/responses/Forbidden'
-        '404':
-          $ref: '#/components/responses/NotFound'
-        '500':
-          $ref: '#/components/responses/InternalServerError'
+        "200":
+          $ref: "#/components/responses/DeleteSuccess"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "500":
+          $ref: "#/components/responses/InternalServerError"
 
   /buildings:
     get:
@@ -258,20 +263,20 @@ paths:
             type: integer
             minimum: 1
       responses:
-        '200':
+        "200":
           description: Array of building records
           content:
             application/json:
               schema:
                 type: array
                 items:
-                  $ref: '#/components/schemas/Building'
-        '400':
-          $ref: '#/components/responses/BadRequest'
-        '401':
-          $ref: '#/components/responses/Unauthorized'
-        '500':
-          $ref: '#/components/responses/InternalServerError'
+                  $ref: "#/components/schemas/Building"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "500":
+          $ref: "#/components/responses/InternalServerError"
     post:
       tags: [Buildings]
       summary: Create a new building (Manager only)
@@ -280,44 +285,46 @@ paths:
         content:
           application/json:
             schema:
-              $ref: '#/components/schemas/BuildingCreate'
+              $ref: "#/components/schemas/BuildingCreate"
       responses:
-        '201':
+        "201":
           description: Building created
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/Building'
-        '400':
-          $ref: '#/components/responses/BadRequest'
-        '401':
-          $ref: '#/components/responses/Unauthorized'
-        '403':
-          $ref: '#/components/responses/Forbidden'
-        '500':
-          $ref: '#/components/responses/InternalServerError'
+                $ref: "#/components/schemas/Building"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "500":
+          $ref: "#/components/responses/InternalServerError"
 
   /buildings/{id}:
     parameters:
-      - $ref: '#/components/parameters/ResourceId'
+      - $ref: "#/components/parameters/ResourceId"
     get:
       tags: [Buildings]
       summary: Retrieve a building by ID (Authenticated)
       responses:
-        '200':
+        "200":
           description: Building record
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/Building'
-        '400':
-          $ref: '#/components/responses/BadRequest'
-        '401':
-          $ref: '#/components/responses/Unauthorized'
-        '404':
-          $ref: '#/components/responses/NotFound'
-        '500':
-          $ref: '#/components/responses/InternalServerError'
+                $ref: "#/components/schemas/Building"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "500":
+          $ref: "#/components/responses/InternalServerError"
     put:
       tags: [Buildings]
       summary: Update an existing building (Manager only)
@@ -326,44 +333,44 @@ paths:
         content:
           application/json:
             schema:
-              $ref: '#/components/schemas/BuildingUpdate'
+              $ref: "#/components/schemas/BuildingUpdate"
       responses:
-        '200':
+        "200":
           description: Updated building record
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/Building'
-        '400':
-          $ref: '#/components/responses/BadRequest'
-        '401':
-          $ref: '#/components/responses/Unauthorized'
-        '403':
-          $ref: '#/components/responses/Forbidden'
-        '404':
-          $ref: '#/components/responses/NotFound'
-        '500':
-          $ref: '#/components/responses/InternalServerError'
+                $ref: "#/components/schemas/Building"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "500":
+          $ref: "#/components/responses/InternalServerError"
     delete:
       tags: [Buildings]
       summary: Delete a building by ID (Manager only)
       responses:
-        '200':
-          $ref: '#/components/responses/DeleteSuccess'
-        '400':
-          $ref: '#/components/responses/BadRequest'
-        '401':
-          $ref: '#/components/responses/Unauthorized'
-        '403':
-          $ref: '#/components/responses/Forbidden'
-        '404':
-          $ref: '#/components/responses/NotFound'
-        '500':
-          $ref: '#/components/responses/InternalServerError'
+        "200":
+          $ref: "#/components/responses/DeleteSuccess"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "500":
+          $ref: "#/components/responses/InternalServerError"
 
   /buildings/{id}/geocode:
     parameters:
-      - $ref: '#/components/parameters/ResourceId'
+      - $ref: "#/components/parameters/ResourceId"
     post:
       tags: [Buildings, Geocoding]
       summary: Geocode a building address via OpenStreetMap Nominatim (Manager only)
@@ -372,22 +379,22 @@ paths:
         its latitude and longitude if found. Falls back gracefully without
         failing when the external API is unreachable.
       responses:
-        '200':
+        "200":
           description: Geocoding attempt completed (updated or graceful fallback)
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/BuildingGeocodeResponse'
-        '400':
-          $ref: '#/components/responses/BadRequest'
-        '401':
-          $ref: '#/components/responses/Unauthorized'
-        '403':
-          $ref: '#/components/responses/Forbidden'
-        '404':
-          $ref: '#/components/responses/NotFound'
-        '500':
-          $ref: '#/components/responses/InternalServerError'
+                $ref: "#/components/schemas/BuildingGeocodeResponse"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "500":
+          $ref: "#/components/responses/InternalServerError"
 
   /apartments:
     get:
@@ -409,20 +416,20 @@ paths:
             type: integer
             minimum: 1
       responses:
-        '200':
+        "200":
           description: Array of apartment records
           content:
             application/json:
               schema:
                 type: array
                 items:
-                  $ref: '#/components/schemas/Apartment'
-        '400':
-          $ref: '#/components/responses/BadRequest'
-        '401':
-          $ref: '#/components/responses/Unauthorized'
-        '500':
-          $ref: '#/components/responses/InternalServerError'
+                  $ref: "#/components/schemas/Apartment"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "500":
+          $ref: "#/components/responses/InternalServerError"
     post:
       tags: [Apartments]
       summary: Create a new apartment (Manager only)
@@ -431,46 +438,48 @@ paths:
         content:
           application/json:
             schema:
-              $ref: '#/components/schemas/ApartmentCreate'
+              $ref: "#/components/schemas/ApartmentCreate"
       responses:
-        '201':
+        "201":
           description: Apartment created
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/Apartment'
-        '400':
-          $ref: '#/components/responses/BadRequest'
-        '401':
-          $ref: '#/components/responses/Unauthorized'
-        '403':
-          $ref: '#/components/responses/Forbidden'
-        '500':
-          $ref: '#/components/responses/InternalServerError'
+                $ref: "#/components/schemas/Apartment"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "500":
+          $ref: "#/components/responses/InternalServerError"
 
   /apartments/{id}:
     parameters:
-      - $ref: '#/components/parameters/ResourceId'
+      - $ref: "#/components/parameters/ResourceId"
     get:
       tags: [Apartments]
       summary: Retrieve an apartment by ID (Manager or assigned Resident)
       responses:
-        '200':
+        "200":
           description: Apartment record
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/Apartment'
-        '400':
-          $ref: '#/components/responses/BadRequest'
-        '401':
-          $ref: '#/components/responses/Unauthorized'
-        '403':
-          $ref: '#/components/responses/Forbidden'
-        '404':
-          $ref: '#/components/responses/NotFound'
-        '500':
-          $ref: '#/components/responses/InternalServerError'
+                $ref: "#/components/schemas/Apartment"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "500":
+          $ref: "#/components/responses/InternalServerError"
     put:
       tags: [Apartments]
       summary: Update an existing apartment (Manager only)
@@ -479,58 +488,60 @@ paths:
         content:
           application/json:
             schema:
-              $ref: '#/components/schemas/ApartmentUpdate'
+              $ref: "#/components/schemas/ApartmentUpdate"
       responses:
-        '200':
+        "200":
           description: Updated apartment record
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/Apartment'
-        '400':
-          $ref: '#/components/responses/BadRequest'
-        '401':
-          $ref: '#/components/responses/Unauthorized'
-        '403':
-          $ref: '#/components/responses/Forbidden'
-        '404':
-          $ref: '#/components/responses/NotFound'
-        '500':
-          $ref: '#/components/responses/InternalServerError'
+                $ref: "#/components/schemas/Apartment"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "500":
+          $ref: "#/components/responses/InternalServerError"
     delete:
       tags: [Apartments]
       summary: Delete an apartment by ID (Manager only)
       responses:
-        '200':
-          $ref: '#/components/responses/DeleteSuccess'
-        '400':
-          $ref: '#/components/responses/BadRequest'
-        '401':
-          $ref: '#/components/responses/Unauthorized'
-        '403':
-          $ref: '#/components/responses/Forbidden'
-        '404':
-          $ref: '#/components/responses/NotFound'
-        '500':
-          $ref: '#/components/responses/InternalServerError'
+        "200":
+          $ref: "#/components/responses/DeleteSuccess"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "500":
+          $ref: "#/components/responses/InternalServerError"
 
   /categories:
     get:
       tags: [Categories]
       summary: List all maintenance categories (Authenticated)
       responses:
-        '200':
+        "200":
           description: Array of category records
           content:
             application/json:
               schema:
                 type: array
                 items:
-                  $ref: '#/components/schemas/Category'
-        '401':
-          $ref: '#/components/responses/Unauthorized'
-        '500':
-          $ref: '#/components/responses/InternalServerError'
+                  $ref: "#/components/schemas/Category"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "500":
+          $ref: "#/components/responses/InternalServerError"
     post:
       tags: [Categories]
       summary: Create a new maintenance category (Manager only)
@@ -539,44 +550,46 @@ paths:
         content:
           application/json:
             schema:
-              $ref: '#/components/schemas/CategoryCreate'
+              $ref: "#/components/schemas/CategoryCreate"
       responses:
-        '201':
+        "201":
           description: Category created
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/Category'
-        '400':
-          $ref: '#/components/responses/BadRequest'
-        '401':
-          $ref: '#/components/responses/Unauthorized'
-        '403':
-          $ref: '#/components/responses/Forbidden'
-        '500':
-          $ref: '#/components/responses/InternalServerError'
+                $ref: "#/components/schemas/Category"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "500":
+          $ref: "#/components/responses/InternalServerError"
 
   /categories/{id}:
     parameters:
-      - $ref: '#/components/parameters/ResourceId'
+      - $ref: "#/components/parameters/ResourceId"
     get:
       tags: [Categories]
       summary: Retrieve a category by ID (Authenticated)
       responses:
-        '200':
+        "200":
           description: Category record
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/Category'
-        '400':
-          $ref: '#/components/responses/BadRequest'
-        '401':
-          $ref: '#/components/responses/Unauthorized'
-        '404':
-          $ref: '#/components/responses/NotFound'
-        '500':
-          $ref: '#/components/responses/InternalServerError'
+                $ref: "#/components/schemas/Category"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "500":
+          $ref: "#/components/responses/InternalServerError"
     put:
       tags: [Categories]
       summary: Update an existing category (Manager only)
@@ -585,42 +598,44 @@ paths:
         content:
           application/json:
             schema:
-              $ref: '#/components/schemas/CategoryUpdate'
+              $ref: "#/components/schemas/CategoryUpdate"
       responses:
-        '200':
+        "200":
           description: Updated category record
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/Category'
-        '400':
-          $ref: '#/components/responses/BadRequest'
-        '401':
-          $ref: '#/components/responses/Unauthorized'
-        '403':
-          $ref: '#/components/responses/Forbidden'
-        '404':
-          $ref: '#/components/responses/NotFound'
-        '500':
-          $ref: '#/components/responses/InternalServerError'
+                $ref: "#/components/schemas/Category"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "500":
+          $ref: "#/components/responses/InternalServerError"
     delete:
       tags: [Categories]
       summary: Delete a category by ID (Manager only)
       responses:
-        '200':
-          $ref: '#/components/responses/DeleteSuccess'
-        '400':
-          $ref: '#/components/responses/BadRequest'
-        '401':
-          $ref: '#/components/responses/Unauthorized'
-        '403':
-          $ref: '#/components/responses/Forbidden'
-        '404':
-          $ref: '#/components/responses/NotFound'
-        '409':
-          $ref: '#/components/responses/Conflict'
-        '500':
-          $ref: '#/components/responses/InternalServerError'
+        "200":
+          $ref: "#/components/responses/DeleteSuccess"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "500":
+          $ref: "#/components/responses/InternalServerError"
 
   /maintenance-requests:
     get:
@@ -649,20 +664,20 @@ paths:
             type: string
             enum: [pending, in_progress, resolved, rejected]
       responses:
-        '200':
+        "200":
           description: Array of maintenance request records
           content:
             application/json:
               schema:
                 type: array
                 items:
-                  $ref: '#/components/schemas/MaintenanceRequest'
-        '400':
-          $ref: '#/components/responses/BadRequest'
-        '401':
-          $ref: '#/components/responses/Unauthorized'
-        '500':
-          $ref: '#/components/responses/InternalServerError'
+                  $ref: "#/components/schemas/MaintenanceRequest"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "500":
+          $ref: "#/components/responses/InternalServerError"
     post:
       tags: [Maintenance Requests]
       summary: Submit a new maintenance request (Authenticated)
@@ -671,44 +686,44 @@ paths:
         content:
           application/json:
             schema:
-              $ref: '#/components/schemas/MaintenanceRequestCreate'
+              $ref: "#/components/schemas/MaintenanceRequestCreate"
       responses:
-        '201':
+        "201":
           description: Maintenance request created
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/MaintenanceRequest'
-        '400':
-          $ref: '#/components/responses/BadRequest'
-        '401':
-          $ref: '#/components/responses/Unauthorized'
-        '500':
-          $ref: '#/components/responses/InternalServerError'
+                $ref: "#/components/schemas/MaintenanceRequest"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "500":
+          $ref: "#/components/responses/InternalServerError"
 
   /maintenance-requests/{id}:
     parameters:
-      - $ref: '#/components/parameters/ResourceId'
+      - $ref: "#/components/parameters/ResourceId"
     get:
       tags: [Maintenance Requests]
       summary: Retrieve a maintenance request by ID (Manager or reporting Resident)
       responses:
-        '200':
+        "200":
           description: Maintenance request record
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/MaintenanceRequest'
-        '400':
-          $ref: '#/components/responses/BadRequest'
-        '401':
-          $ref: '#/components/responses/Unauthorized'
-        '403':
-          $ref: '#/components/responses/Forbidden'
-        '404':
-          $ref: '#/components/responses/NotFound'
-        '500':
-          $ref: '#/components/responses/InternalServerError'
+                $ref: "#/components/schemas/MaintenanceRequest"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "500":
+          $ref: "#/components/responses/InternalServerError"
     put:
       tags: [Maintenance Requests]
       summary: Update a maintenance request (Manager full update; Resident own pending only)
@@ -717,40 +732,40 @@ paths:
         content:
           application/json:
             schema:
-              $ref: '#/components/schemas/MaintenanceRequestUpdate'
+              $ref: "#/components/schemas/MaintenanceRequestUpdate"
       responses:
-        '200':
+        "200":
           description: Updated maintenance request record
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/MaintenanceRequest'
-        '400':
-          $ref: '#/components/responses/BadRequest'
-        '401':
-          $ref: '#/components/responses/Unauthorized'
-        '403':
-          $ref: '#/components/responses/Forbidden'
-        '404':
-          $ref: '#/components/responses/NotFound'
-        '500':
-          $ref: '#/components/responses/InternalServerError'
+                $ref: "#/components/schemas/MaintenanceRequest"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "500":
+          $ref: "#/components/responses/InternalServerError"
     delete:
       tags: [Maintenance Requests]
       summary: Delete a maintenance request by ID (Manager any; Resident own pending only)
       responses:
-        '200':
-          $ref: '#/components/responses/DeleteSuccess'
-        '400':
-          $ref: '#/components/responses/BadRequest'
-        '401':
-          $ref: '#/components/responses/Unauthorized'
-        '403':
-          $ref: '#/components/responses/Forbidden'
-        '404':
-          $ref: '#/components/responses/NotFound'
-        '500':
-          $ref: '#/components/responses/InternalServerError'
+        "200":
+          $ref: "#/components/responses/DeleteSuccess"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "500":
+          $ref: "#/components/responses/InternalServerError"
 
   /geocode:
     get:
@@ -786,18 +801,18 @@ paths:
             type: string
             default: ba
       responses:
-        '200':
+        "200":
           description: Normalized geocoding results (or graceful fallback response when unavailable)
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/GeocodeResponse'
-        '400':
-          $ref: '#/components/responses/BadRequest'
-        '401':
-          $ref: '#/components/responses/Unauthorized'
-        '500':
-          $ref: '#/components/responses/InternalServerError'
+                $ref: "#/components/schemas/GeocodeResponse"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "500":
+          $ref: "#/components/responses/InternalServerError"
 
 components:
   securitySchemes:
@@ -823,13 +838,13 @@ components:
       content:
         application/json:
           schema:
-            $ref: '#/components/schemas/DeleteResponse'
+            $ref: "#/components/schemas/DeleteResponse"
     BadRequest:
       description: Validation error or malformed JSON request body
       content:
         application/json:
           schema:
-            $ref: '#/components/schemas/ErrorResponse'
+            $ref: "#/components/schemas/ErrorResponse"
           example:
             error: Field "email" must be a valid email address.
             status: 400
@@ -838,7 +853,7 @@ components:
       content:
         application/json:
           schema:
-            $ref: '#/components/schemas/ErrorResponse'
+            $ref: "#/components/schemas/ErrorResponse"
           example:
             error: Authentication token is required.
             status: 401
@@ -847,7 +862,7 @@ components:
       content:
         application/json:
           schema:
-            $ref: '#/components/schemas/ErrorResponse'
+            $ref: "#/components/schemas/ErrorResponse"
           example:
             error: Access denied. Insufficient permissions for this resource.
             status: 403
@@ -856,7 +871,7 @@ components:
       content:
         application/json:
           schema:
-            $ref: '#/components/schemas/ErrorResponse'
+            $ref: "#/components/schemas/ErrorResponse"
           example:
             error: User not found.
             status: 404
@@ -865,7 +880,7 @@ components:
       content:
         application/json:
           schema:
-            $ref: '#/components/schemas/ErrorResponse'
+            $ref: "#/components/schemas/ErrorResponse"
           example:
             error: Cannot delete record because it is referenced by other records.
             status: 409
@@ -874,7 +889,7 @@ components:
       content:
         application/json:
           schema:
-            $ref: '#/components/schemas/ErrorResponse'
+            $ref: "#/components/schemas/ErrorResponse"
           example:
             error: Internal server error.
             status: 500
@@ -915,7 +930,7 @@ components:
           type: string
           nullable: true
           maxLength: 30
-          example: '+387 61 111 222'
+          example: "+387 61 111 222"
         role:
           type: string
           enum: [resident, manager]
@@ -949,7 +964,7 @@ components:
           type: string
           nullable: true
           maxLength: 30
-          example: '+387 62 333 444'
+          example: "+387 62 333 444"
         role:
           type: string
           enum: [resident, manager]
@@ -998,7 +1013,7 @@ components:
         postal_code:
           type: string
           maxLength: 20
-          example: '71000'
+          example: "71000"
         latitude:
           type: number
           format: double
@@ -1308,7 +1323,7 @@ components:
 
     MaintenanceRequestCreate:
       type: object
-      required: [building_id, reported_by_user_id, category_id, title, description]
+      required: [building_id, category_id, title, description]
       properties:
         building_id:
           type: integer
@@ -1320,6 +1335,7 @@ components:
         reported_by_user_id:
           type: integer
           minimum: 1
+          description: Automatically populated from the JWT for residents; defaults to the authenticated user for managers.
         category_id:
           type: integer
           minimum: 1
@@ -1400,7 +1416,7 @@ components:
         postal_code:
           type: string
           nullable: true
-          example: '71000'
+          example: "71000"
         country:
           type: string
           nullable: true
@@ -1429,14 +1445,14 @@ components:
         results:
           type: array
           items:
-            $ref: '#/components/schemas/GeocodeResult'
+            $ref: "#/components/schemas/GeocodeResult"
 
     BuildingGeocodeResponse:
       type: object
       required: [building, geocoded, fallback, provider, message]
       properties:
         building:
-          $ref: '#/components/schemas/Building'
+          $ref: "#/components/schemas/Building"
         geocoded:
           type: boolean
           example: true
@@ -1472,11 +1488,7 @@ components:
           type: string
           nullable: true
           maxLength: 30
-          example: '+387 62 333 444'
-        role:
-          type: string
-          enum: [resident, manager]
-          default: resident
+          example: "+387 62 333 444"
 
     AuthLoginRequest:
       type: object
@@ -1505,4 +1517,4 @@ components:
           type: integer
           example: 7200
         user:
-          $ref: '#/components/schemas/User'
+          $ref: "#/components/schemas/User"

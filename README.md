@@ -240,9 +240,9 @@ cd C:/xampp/htdocs/haustor.ba
    cp backend/config/config.example.php backend/config/config.php
    ```
 2. Open `backend/config/config.php` and update the credentials to match your local setup:
-   - `DB_HOST`, `DB_NAME`, `DB_USER`, `DB_PASSWORD`
+   - `DB_HOST`, `DB_NAME`, `DB_USER`, `DB_PASS`
    - `JWT_SECRET` (set a strong random secret string)
-   - `EXTERNAL_API_KEY` (set your third-party service API key)
+   - `NOMINATIM_BASE_URL`, `NOMINATIM_TIMEOUT`, `NOMINATIM_USER_AGENT` (external geocoding configuration)
 
 ### Step 4: Install Backend Dependencies & Run
 ```bash

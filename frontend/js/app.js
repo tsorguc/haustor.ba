@@ -111,7 +111,6 @@ document.addEventListener("DOMContentLoaded", () => {
       const lastName = document.getElementById("reg-last-name").value.trim();
       const email = document.getElementById("reg-email").value.trim();
       const phone = document.getElementById("reg-phone").value.trim();
-      const role = document.getElementById("reg-role").value;
       const password = document.getElementById("reg-password").value;
       const confirmPassword = document.getElementById(
         "reg-confirm-password"
@@ -136,7 +135,6 @@ document.addEventListener("DOMContentLoaded", () => {
           full_name: `${firstName} ${lastName}`.trim(),
           email,
           phone: phone || null,
-          role,
           password,
         });
         HaustorAPI.setSession(res.token, res.user);
@@ -264,6 +262,20 @@ document.addEventListener("DOMContentLoaded", () => {
     });
   }
 
-  window.addEventListener("hashchange", navigate);
-  navigate();
+  async function verifySessionOnStartup() {
+    if (!HaustorAPI.isAuthenticated()) {
+      return;
+    }
+    try {
+      const freshUser = await HaustorAPI.auth.me();
+      HaustorAPI.setSession(HaustorAPI.getToken(), freshUser);
+    } catch (_err) {
+      // 401 redirect/cleanup is handled in HaustorAPI; ignore transient errors
+    }
+  }
+
+  verifySessionOnStartup().finally(() => {
+    window.addEventListener("hashchange", navigate);
+    navigate();
+  });
 });

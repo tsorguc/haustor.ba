@@ -49,13 +49,13 @@ class UserService
             throw new InvalidArgumentException('Field "full_name" is required and must be at most 100 characters.', 400);
         }
 
-        $email = isset($data['email']) ? trim((string) $data['email']) : '';
+        $email = isset($data['email']) ? strtolower(trim((string) $data['email'])) : '';
         if ($email === '' || !filter_var($email, FILTER_VALIDATE_EMAIL) || mb_strlen($email) > 150) {
             throw new InvalidArgumentException('A valid "email" address is required.', 400);
         }
 
         if ($this->dao->get_by_email($email) !== null) {
-            throw new InvalidArgumentException('A user with this email already exists.', 400);
+            throw new InvalidArgumentException('A user with this email already exists.', 409);
         }
 
         $passwordHash = $this->resolvePasswordHash($data, true);
@@ -102,18 +102,18 @@ class UserService
         }
 
         if (array_key_exists('email', $data)) {
-            $email = trim((string) $data['email']);
+            $email = strtolower(trim((string) $data['email']));
             if ($email === '' || !filter_var($email, FILTER_VALIDATE_EMAIL) || mb_strlen($email) > 150) {
                 throw new InvalidArgumentException('Field "email" must be a valid email address.', 400);
             }
             $existingByEmail = $this->dao->get_by_email($email);
             if ($existingByEmail !== null && (int) $existingByEmail['id'] !== $userId) {
-                throw new InvalidArgumentException('A user with this email already exists.', 400);
+                throw new InvalidArgumentException('A user with this email already exists.', 409);
             }
             $payload['email'] = $email;
         }
 
-        if (array_key_exists('password', $data) || array_key_exists('password_hash', $data)) {
+        if (array_key_exists('password', $data)) {
             $payload['password_hash'] = $this->resolvePasswordHash($data, false);
         }
 
@@ -168,10 +168,6 @@ class UserService
                 throw new InvalidArgumentException('Field "password" must be at least 6 characters long.', 400);
             }
             return password_hash($password, PASSWORD_BCRYPT);
-        }
-
-        if (array_key_exists('password_hash', $data) && is_string($data['password_hash']) && trim($data['password_hash']) !== '') {
-            return trim($data['password_hash']);
         }
 
         if ($required) {

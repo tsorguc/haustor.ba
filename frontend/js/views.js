@@ -45,6 +45,15 @@
     const tbody = document.getElementById("resident-requests-tbody");
     const countBadge = document.getElementById("resident-requests-count");
     const aptSummary = document.getElementById("resident-apartments-summary");
+    const currentUser = HaustorAPI.getUser();
+    const scopeParams =
+      HaustorAPI.isManager() && currentUser
+        ? { resident_id: currentUser.id }
+        : undefined;
+    const reqScopeParams =
+      HaustorAPI.isManager() && currentUser
+        ? { reported_by_user_id: currentUser.id }
+        : undefined;
 
     function populateApartmentOptions(buildingId, selectedApartmentId) {
       const matching = state.apartments.filter(
@@ -147,9 +156,9 @@
       try {
         const [buildings, apartments, categories, requests] = await Promise.all([
           HaustorAPI.buildings.list(),
-          HaustorAPI.apartments.list(),
+          HaustorAPI.apartments.list(scopeParams),
           HaustorAPI.categories.list(),
-          HaustorAPI.maintenanceRequests.list(),
+          HaustorAPI.maintenanceRequests.list(reqScopeParams),
         ]);
 
         state.buildings = buildings || [];
@@ -225,7 +234,7 @@
             "success"
           );
         }
-        state.requests = await HaustorAPI.maintenanceRequests.list();
+        state.requests = await HaustorAPI.maintenanceRequests.list(reqScopeParams);
         renderRequests();
         resetForm();
       } catch (err) {
@@ -268,7 +277,7 @@
         try {
           await HaustorAPI.maintenanceRequests.remove(id);
           HaustorAPI.showAlert("resident-alert", "Prijava je obrisana.", "info");
-          state.requests = await HaustorAPI.maintenanceRequests.list();
+          state.requests = await HaustorAPI.maintenanceRequests.list(reqScopeParams);
           renderRequests();
         } catch (err) {
           HaustorAPI.showAlert("resident-alert", err.message, "danger");
@@ -539,6 +548,24 @@
       const residents = state.users.filter((u) => u.role === "resident");
 
       if (entity === "request") {
+        const selectedBuildingId = record
+          ? record.building_id
+          : (state.buildings[0] ? state.buildings[0].id : "");
+        const buildModalApartmentOptions = (buildingId, selectedAptId) => {
+          const matching = state.apartments.filter(
+            (a) => String(a.building_id) === String(buildingId)
+          );
+          return (
+            '<option value="">Zajedničke prostorije</option>' +
+            matching
+              .map(
+                (a) =>
+                  `<option value="${esc(a.id)}"${selectedAptId && String(selectedAptId) === String(a.id) ? " selected" : ""}>Stan ${esc(a.apartment_number)} (Sprat ${esc(a.floor)})</option>`
+              )
+              .join("")
+          );
+        };
+
         modalTitle.textContent = isEdit
           ? `Uredi zahtjev #${record.id}`
           : "Novi zahtjev za održavanje";
@@ -546,14 +573,13 @@
           <div class="mb-2">
             <label class="form-label small fw-semibold">Zgrada</label>
             <select name="building_id" class="form-select form-select-sm" required>
-              ${state.buildings.map((b) => `<option value="${esc(b.id)}"${record && String(record.building_id) === String(b.id) ? " selected" : ""}>${esc(b.name)}</option>`).join("")}
+              ${state.buildings.map((b) => `<option value="${esc(b.id)}"${String(selectedBuildingId) === String(b.id) ? " selected" : ""}>${esc(b.name)}</option>`).join("")}
             </select>
           </div>
           <div class="mb-2">
             <label class="form-label small fw-semibold">Stan (opcionalno)</label>
             <select name="apartment_id" class="form-select form-select-sm">
-              <option value="">Zajedničke prostorije</option>
-              ${state.apartments.map((a) => `<option value="${esc(a.id)}"${record && String(record.apartment_id) === String(a.id) ? " selected" : ""}>${esc(a.building_name || "")} - Stan ${esc(a.apartment_number)}</option>`).join("")}
+              ${buildModalApartmentOptions(selectedBuildingId, record ? record.apartment_id : "")}
             </select>
           </div>
           <div class="mb-2">
@@ -589,6 +615,14 @@
             <textarea name="resolution_notes" class="form-control form-control-sm" rows="2">${esc(record && record.resolution_notes ? record.resolution_notes : "")}</textarea>
           </div>
         `;
+
+        const modalBuildingSel = modalFields.querySelector('select[name="building_id"]');
+        const modalApartmentSel = modalFields.querySelector('select[name="apartment_id"]');
+        if (modalBuildingSel && modalApartmentSel) {
+          modalBuildingSel.addEventListener("change", () => {
+            modalApartmentSel.innerHTML = buildModalApartmentOptions(modalBuildingSel.value, "");
+          });
+        }
       } else if (entity === "building") {
         modalTitle.textContent = isEdit
           ? `Uredi zgradu #${record.id}`

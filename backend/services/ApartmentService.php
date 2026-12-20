@@ -18,16 +18,37 @@ class ApartmentService
 
     public function getAll($buildingId = null, $residentId = null, ?array $authUser = null): array
     {
+        $validBuildingId = ($buildingId !== null && $buildingId !== '')
+            ? $this->validatePositiveInt($buildingId, 'building_id')
+            : null;
+        $validResidentId = ($residentId !== null && $residentId !== '')
+            ? $this->validatePositiveInt($residentId, 'resident_id')
+            : null;
+
         if ($authUser !== null && ($authUser['role'] ?? '') === 'resident') {
-            return $this->dao->get_by_resident((int) $authUser['id']);
+            $apartments = $this->dao->get_by_resident((int) $authUser['id']);
+            if ($validBuildingId !== null) {
+                $apartments = array_values(array_filter(
+                    $apartments,
+                    static fn (array $a): bool => (int) ($a['building_id'] ?? 0) === $validBuildingId
+                ));
+            }
+            return $apartments;
         }
 
-        if ($buildingId !== null && $buildingId !== '') {
-            return $this->dao->get_by_building($this->validatePositiveInt($buildingId, 'building_id'));
+        if ($validBuildingId !== null && $validResidentId !== null) {
+            return array_values(array_filter(
+                $this->dao->get_by_building($validBuildingId),
+                static fn (array $a): bool => (int) ($a['resident_id'] ?? 0) === $validResidentId
+            ));
         }
 
-        if ($residentId !== null && $residentId !== '') {
-            return $this->dao->get_by_resident($this->validatePositiveInt($residentId, 'resident_id'));
+        if ($validBuildingId !== null) {
+            return $this->dao->get_by_building($validBuildingId);
+        }
+
+        if ($validResidentId !== null) {
+            return $this->dao->get_by_resident($validResidentId);
         }
 
         return $this->dao->get_all();

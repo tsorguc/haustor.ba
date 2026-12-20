@@ -6,6 +6,7 @@
  */
 
 require_once __DIR__ . '/../dao/MaintenanceRequestDao.php';
+require_once __DIR__ . '/../dao/ApartmentDao.php';
 
 class MaintenanceRequestService
 {
@@ -13,52 +14,74 @@ class MaintenanceRequestService
     private const ALLOWED_STATUSES = ['pending', 'in_progress', 'resolved', 'rejected'];
 
     private MaintenanceRequestDao $dao;
+    private ?ApartmentDao $apartmentDao;
 
-    public function __construct(?MaintenanceRequestDao $dao = null)
+    public function __construct(?MaintenanceRequestDao $dao = null, ?ApartmentDao $apartmentDao = null)
     {
         $this->dao = $dao ?? new MaintenanceRequestDao();
+        $this->apartmentDao = $apartmentDao;
     }
 
     public function getAll(array $filters = [], ?array $authUser = null): array
     {
-        if ($authUser !== null && ($authUser['role'] ?? '') === 'resident') {
-            $requests = $this->dao->get_by_user((int) $authUser['id']);
-            if (isset($filters['status']) && $filters['status'] !== '') {
-                $status = trim((string) $filters['status']);
-                if (!in_array($status, self::ALLOWED_STATUSES, true)) {
-                    throw new InvalidArgumentException(
-                        'Invalid status filter. Allowed values: pending, in_progress, resolved, rejected.',
-                        400
-                    );
-                }
-                return array_values(array_filter(
-                    $requests,
-                    static fn (array $req): bool => ($req['status'] ?? '') === $status
-                ));
-            }
-            return $requests;
-        }
-
-        if (isset($filters['building_id']) && $filters['building_id'] !== '') {
-            return $this->dao->get_by_building($this->validatePositiveInt($filters['building_id'], 'building_id'));
-        }
-
-        if (isset($filters['reported_by_user_id']) && $filters['reported_by_user_id'] !== '') {
-            return $this->dao->get_by_user($this->validatePositiveInt($filters['reported_by_user_id'], 'reported_by_user_id'));
-        }
-
+        $validBuildingId = (isset($filters['building_id']) && $filters['building_id'] !== '')
+            ? $this->validatePositiveInt($filters['building_id'], 'building_id')
+            : null;
+        $validUserId = (isset($filters['reported_by_user_id']) && $filters['reported_by_user_id'] !== '')
+            ? $this->validatePositiveInt($filters['reported_by_user_id'], 'reported_by_user_id')
+            : null;
+        $validStatus = null;
         if (isset($filters['status']) && $filters['status'] !== '') {
-            $status = trim((string) $filters['status']);
-            if (!in_array($status, self::ALLOWED_STATUSES, true)) {
+            $validStatus = trim((string) $filters['status']);
+            if (!in_array($validStatus, self::ALLOWED_STATUSES, true)) {
                 throw new InvalidArgumentException(
                     'Invalid status filter. Allowed values: pending, in_progress, resolved, rejected.',
                     400
                 );
             }
-            return $this->dao->get_by_status($status);
         }
 
-        return $this->dao->get_all();
+        if ($authUser !== null && ($authUser['role'] ?? '') === 'resident') {
+            $requests = $this->dao->get_by_user((int) $authUser['id']);
+            if ($validBuildingId !== null) {
+                $requests = array_filter(
+                    $requests,
+                    static fn (array $req): bool => (int) ($req['building_id'] ?? 0) === $validBuildingId
+                );
+            }
+            if ($validStatus !== null) {
+                $requests = array_filter(
+                    $requests,
+                    static fn (array $req): bool => ($req['status'] ?? '') === $validStatus
+                );
+            }
+            return array_values($requests);
+        }
+
+        if ($validBuildingId !== null) {
+            $requests = $this->dao->get_by_building($validBuildingId);
+        } elseif ($validUserId !== null) {
+            $requests = $this->dao->get_by_user($validUserId);
+        } elseif ($validStatus !== null) {
+            $requests = $this->dao->get_by_status($validStatus);
+        } else {
+            return $this->dao->get_all();
+        }
+
+        if ($validUserId !== null) {
+            $requests = array_filter(
+                $requests,
+                static fn (array $req): bool => (int) ($req['reported_by_user_id'] ?? 0) === $validUserId
+            );
+        }
+        if ($validStatus !== null) {
+            $requests = array_filter(
+                $requests,
+                static fn (array $req): bool => ($req['status'] ?? '') === $validStatus
+            );
+        }
+
+        return array_values($requests);
     }
 
     public function getById($id, ?array $authUser = null): array
@@ -104,6 +127,7 @@ class MaintenanceRequestService
         $apartmentId = null;
         if (array_key_exists('apartment_id', $data) && $data['apartment_id'] !== null && $data['apartment_id'] !== '') {
             $apartmentId = $this->validatePositiveInt($data['apartment_id'], 'apartment_id');
+            $this->validateApartmentForBuilding($apartmentId, $buildingId, $authUser);
         }
 
         $title = isset($data['title']) ? trim((string) $data['title']) : '';
@@ -243,6 +267,17 @@ class MaintenanceRequestService
             throw new InvalidArgumentException('No valid fields provided for update.', 400);
         }
 
+        if (array_key_exists('building_id', $payload) || array_key_exists('apartment_id', $payload)) {
+            $targetBuildingId = $payload['building_id'] ?? (int) $existing['building_id'];
+            $targetApartmentId = array_key_exists('apartment_id', $payload)
+                ? $payload['apartment_id']
+                : ($existing['apartment_id'] !== null ? (int) $existing['apartment_id'] : null);
+
+            if ($targetApartmentId !== null) {
+                $this->validateApartmentForBuilding($targetApartmentId, $targetBuildingId, $authUser);
+            }
+        }
+
         $updated = $this->dao->update($requestId, $payload);
         if ($updated === null) {
             throw new RuntimeException('Maintenance request not found.', 404);
@@ -273,6 +308,34 @@ class MaintenanceRequestService
         }
 
         return true;
+    }
+
+    private function getApartmentDao(): ApartmentDao
+    {
+        if ($this->apartmentDao === null) {
+            $this->apartmentDao = new ApartmentDao();
+        }
+        return $this->apartmentDao;
+    }
+
+    private function validateApartmentForBuilding(int $apartmentId, int $buildingId, ?array $authUser): void
+    {
+        $apartment = $this->getApartmentDao()->get_by_id($apartmentId);
+        if ($apartment === null) {
+            throw new InvalidArgumentException('Selected apartment does not exist.', 400);
+        }
+
+        if ((int) $apartment['building_id'] !== $buildingId) {
+            throw new InvalidArgumentException('Selected apartment does not belong to the selected building.', 400);
+        }
+
+        if (
+            $authUser !== null &&
+            ($authUser['role'] ?? '') === 'resident' &&
+            (int) ($apartment['resident_id'] ?? 0) !== (int) $authUser['id']
+        ) {
+            throw new RuntimeException('Access denied. You can only submit requests for your own apartment or common areas.', 403);
+        }
     }
 
     private function validatePositiveInt($value, string $field): int

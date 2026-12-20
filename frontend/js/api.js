@@ -12,6 +12,7 @@
   const USER_KEY = "haustor_auth_user";
   const FLASH_KEY = "haustor_flash_message";
   const API_BASE = "../backend";
+  let handlingUnauthorized = false;
 
   function getToken() {
     return localStorage.getItem(TOKEN_KEY);
@@ -27,6 +28,7 @@
   }
 
   function setSession(token, user) {
+    handlingUnauthorized = false;
     if (token) {
       localStorage.setItem(TOKEN_KEY, token);
     }
@@ -168,15 +170,20 @@
         `Greška servera (${response.status}).`;
 
       if (response.status === 401 && !opts.skipUnauthorizedRedirect) {
-        clearSession();
-        setFlash(
-          "Sesija je istekla ili prijava nije važeća. Molimo prijavite se ponovo.",
-          "warning"
-        );
-        if (window.location.hash !== "#/login") {
-          window.location.hash = "#/login";
-        } else if (typeof window.dispatchEvent === "function") {
-          window.dispatchEvent(new HashChangeEvent("hashchange"));
+        if (!handlingUnauthorized) {
+          handlingUnauthorized = true;
+          clearSession();
+          const msg =
+            "Sesija je istekla ili prijava nije važeća. Molimo prijavite se ponovo.";
+          if (window.location.hash !== "#/login") {
+            setFlash(msg, "warning");
+            window.location.hash = "#/login";
+          } else {
+            showGlobalBanner(msg, "warning");
+          }
+          setTimeout(() => {
+            handlingUnauthorized = false;
+          }, 500);
         }
       } else if (response.status === 403) {
         showGlobalBanner(

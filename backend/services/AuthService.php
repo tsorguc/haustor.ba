@@ -71,12 +71,7 @@ class AuthService
             throw new InvalidArgumentException('Field "password" is required and must be at least 6 characters long.', 400);
         }
 
-        $role = isset($data['role']) && trim((string) $data['role']) !== ''
-            ? trim((string) $data['role'])
-            : 'resident';
-        if (!in_array($role, self::ALLOWED_ROLES, true)) {
-            throw new InvalidArgumentException('Field "role" must be either "resident" or "manager".', 400);
-        }
+        $role = 'resident';
 
         $phone = null;
         if (array_key_exists('phone', $data) && $data['phone'] !== null && trim((string) $data['phone']) !== '') {
