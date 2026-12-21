@@ -161,21 +161,36 @@ erDiagram
 
 ---
 
-## 3. Target User Roles
+## 3. Target User Roles & Access Control (RBAC)
+
+Authentication uses signed **JWT Bearer tokens** (`firebase/php-jwt`, `HS256`) issued by `POST /auth/login` and `POST /auth/register`, enforced server-side by [`backend/middleware/AuthMiddleware.php`](backend/middleware/AuthMiddleware.php):
 
 | Role | Description & Key Capabilities |
 | :--- | :--- |
-| **Resident (`resident`)** | • View assigned building and apartment details<br>• Submit new maintenance requests with category and urgency<br>• Track status updates and resolution notes on reported issues<br>• Browse building-wide maintenance activity |
-| **Manager (`manager` / `admin`)** | • Manage buildings, apartments, residents, and maintenance categories (Full CRUD)<br>• Review, triage, and update the status of all maintenance requests<br>• Add resolution notes and monitor building maintenance metrics |
+| **Resident (`resident`)** | • View buildings, maintenance categories, and their own assigned apartments<br>• Submit new maintenance requests and edit/cancel their own `pending` requests<br>• Track status updates and manager resolution notes on their own reported issues<br>• Search building addresses via OpenStreetMap Nominatim geocoding (`GET /geocode`) |
+| **Manager (`manager`)** | • Full CRUD over all 5 entities: `users`, `buildings`, `apartments`, `categories`, and `maintenance_requests`<br>• Review, filter, and update maintenance request statuses and resolution notes<br>• Trigger building coordinate updates via Nominatim (`POST /buildings/{id}/geocode`) |
+
+### Seeded Test Accounts (`backend/haustor.sql`)
+
+All seeded accounts share the password **`Haustor123!`** (stored as bcrypt hashes):
+
+| Full Name | Email | Password | Role |
+| :--- | :--- | :--- | :--- |
+| Tarik Sorguč | `tarik.sorguc@haustor.ba` | `Haustor123!` | `manager` |
+| Adnan Kovačević | `adnan.kovacevic@haustor.ba` | `Haustor123!` | `manager` |
+| Damir Sorguč | `damir.sorguc@gmail.com` | `Haustor123!` | `resident` |
+| Amal Sorguč | `amal.sorguc@gmail.com` | `Haustor123!` | `resident` |
+| Lejla Hadžić | `lejla.hadzic@bih.net.ba` | `Haustor123!` | `resident` |
 
 ---
 
-## 4. Architecture Summary
+## 4. Architecture Summary & External API Integration
 
-- **Frontend:** Strict Single Page Application (SPA) located in `frontend/` using HTML5, CSS3, and JavaScript. Communicates asynchronously with the backend REST API.
-- **Backend:** Pure PHP REST API powered by **FlightPHP** in `backend/`, structured into `routes/`, `services/`, `dao/`, `middleware/`, and `config/`.
+- **Frontend:** Strict Single Page Application (SPA) in `frontend/` using HTML5, CSS3/Bootstrap 5, and Vanilla JS (`api.js`, `views.js`, `app.js`). Communicates asynchronously with the backend REST API using JWT Bearer tokens, redirects to `#/login` on `401`, displays permission notices on `403`, and adapts UI controls by role.
+- **Backend:** 100% pure PHP REST API powered by **FlightPHP** in `backend/`, structured into `routes/`, `services/`, `dao/`, `middleware/`, and `config/`.
 - **Database:** MySQL accessed exclusively via PHP PDO prepared statements.
-- **Authentication:** Stateless JWT authentication (`firebase/php-jwt`) and role-based authorization middleware.
+- **Authentication & Logging:** Stateless JWT authentication (`firebase/php-jwt`), role-based authorization middleware (`AuthMiddleware.php`), structured request/auth/external-API logging (`backend/logs/info.log`), and safe JSON error handling (`backend/logs/error.log`).
+- **External API Integration (OpenStreetMap Nominatim):** Implemented in [`backend/services/GeocodingService.php`](backend/services/GeocodingService.php) and exposed through `GET /geocode?q=...` and `POST /buildings/{id}/geocode` with explicit HTTP timeouts (`NOMINATIM_TIMEOUT`, default `5s`) and graceful fallback handling so Nominatim outages never crash core application flows.
 
 ---
 
@@ -214,9 +229,9 @@ cd C:/xampp/htdocs/haustor.ba
 ### Step 2: Import the Database Schema
 1. Open **phpMyAdmin** (`http://localhost/phpmyadmin`) or your preferred MySQL client.
 2. Create a new database named `haustor_db` (UTF-8 / `utf8mb4_unicode_ci`).
-3. Import the SQL dump file from the `docs/` or `backend/` directory:
+3. Import the SQL dump file from the `backend/` directory:
    ```bash
-   mysql -u root -p haustor_db < docs/haustor_db.sql
+   mysql -u root -p haustor_db < backend/haustor.sql
    ```
 
 ### Step 3: Configure Backend Environment
@@ -225,22 +240,24 @@ cd C:/xampp/htdocs/haustor.ba
    cp backend/config/config.example.php backend/config/config.php
    ```
 2. Open `backend/config/config.php` and update the credentials to match your local setup:
-   - `DB_HOST`, `DB_NAME`, `DB_USER`, `DB_PASSWORD`
+   - `DB_HOST`, `DB_NAME`, `DB_USER`, `DB_PASS`
    - `JWT_SECRET` (set a strong random secret string)
-   - `EXTERNAL_API_KEY` (set your third-party service API key)
+   - `NOMINATIM_BASE_URL`, `NOMINATIM_TIMEOUT`, `NOMINATIM_USER_AGENT` (external geocoding configuration)
 
 ### Step 4: Install Backend Dependencies & Run
 ```bash
-cd backend
 composer install
 ```
-Start Apache and MySQL via XAMPP Control Panel and navigate to `http://localhost/haustor.ba/frontend/` in your browser.
+Start Apache and MySQL via XAMPP Control Panel and open:
+- **SPA Frontend:** `http://localhost/haustor.ba/frontend/`
+- **REST API Root:** `http://localhost/haustor.ba/backend/`
+- **Swagger UI (Pure Static):** `http://localhost/haustor.ba/docs/`
 
 ---
 
 ## 7. API Documentation & Live Deployment
 
-- **Swagger / OpenAPI Documentation:** `[TBD — http://localhost/haustor.ba/backend/docs/]`
+- **Swagger / OpenAPI Documentation:** [`docs/openapi.yaml`](docs/openapi.yaml) (Swagger UI at `http://localhost/haustor.ba/docs/`)
 - **Live Deployment URL:** `[TBD — Placeholder for Production URL]`
 - **Database Schema & ERD:** See [`docs/DATABASE_SCHEMA.md`](docs/DATABASE_SCHEMA.md)
 - **AI Usage Log:** See [`docs/AI_LOG.md`](docs/AI_LOG.md)

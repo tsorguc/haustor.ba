@@ -6,6 +6,7 @@
  */
 
 require_once __DIR__ . '/../dao/BuildingDao.php';
+require_once __DIR__ . '/GeocodingService.php';
 
 class BuildingService
 {
@@ -126,6 +127,59 @@ class BuildingService
         }
 
         return true;
+    }
+
+    /**
+     * Geocode an existing building's address via OpenStreetMap Nominatim and
+     * persist updated coordinates when available, falling back gracefully on outages.
+     */
+    public function geocode($id, ?GeocodingService $geocodingService = null): array
+    {
+        $building = $this->getById($id);
+        $geocoder = $geocodingService ?? new GeocodingService();
+
+        $query = trim(sprintf(
+            '%s, %s %s',
+            (string) $building['address'],
+            (string) $building['postal_code'],
+            (string) $building['city']
+        ));
+
+        $lookup = $geocoder->search($query, 1, 'ba');
+
+        if (!empty($lookup['fallback'])) {
+            return [
+                'building' => $building,
+                'geocoded' => false,
+                'fallback' => true,
+                'provider' => $lookup['provider'],
+                'message'  => $lookup['message'] ?? 'External geocoding service is temporarily unavailable.',
+            ];
+        }
+
+        if (empty($lookup['results'])) {
+            return [
+                'building' => $building,
+                'geocoded' => false,
+                'fallback' => false,
+                'provider' => $lookup['provider'],
+                'message'  => 'No matching coordinates found for this building address.',
+            ];
+        }
+
+        $topMatch = $lookup['results'][0];
+        $updated = $this->dao->update((int) $building['id'], [
+            'latitude'  => $topMatch['latitude'],
+            'longitude' => $topMatch['longitude'],
+        ]);
+
+        return [
+            'building' => $updated ?? $building,
+            'geocoded' => true,
+            'fallback' => false,
+            'provider' => $lookup['provider'],
+            'message'  => 'Building coordinates updated successfully.',
+        ];
     }
 
     private function requireString(array $data, string $field, int $maxLength): string

@@ -1,10 +1,12 @@
+<div id="manager-alert"></div>
+
 <div class="row g-3 mb-4">
   <div class="col-sm-6 col-xl-3">
     <div class="card card-haustor p-3">
       <div class="d-flex align-items-center justify-content-between">
         <div>
           <span class="text-muted small fw-semibold">Ukupno prijava</span>
-          <h3 class="fw-bold mb-0">24</h3>
+          <h3 class="fw-bold mb-0" id="kpi-total">0</h3>
         </div>
         <div class="bg-primary text-white p-3 rounded-circle">
           <i class="fa-solid fa-folder-open fa-lg"></i>
@@ -17,7 +19,7 @@
       <div class="d-flex align-items-center justify-content-between">
         <div>
           <span class="text-muted small fw-semibold">Na čekanju</span>
-          <h3 class="fw-bold mb-0 text-secondary">7</h3>
+          <h3 class="fw-bold mb-0 text-secondary" id="kpi-pending">0</h3>
         </div>
         <div class="bg-secondary text-white p-3 rounded-circle">
           <i class="fa-solid fa-clock fa-lg"></i>
@@ -30,7 +32,7 @@
       <div class="d-flex align-items-center justify-content-between">
         <div>
           <span class="text-muted small fw-semibold">U toku</span>
-          <h3 class="fw-bold mb-0 text-primary">5</h3>
+          <h3 class="fw-bold mb-0 text-primary" id="kpi-in-progress">0</h3>
         </div>
         <div class="bg-primary text-white p-3 rounded-circle">
           <i class="fa-solid fa-person-digging fa-lg"></i>
@@ -43,7 +45,7 @@
       <div class="d-flex align-items-center justify-content-between">
         <div>
           <span class="text-muted small fw-semibold">Riješeno</span>
-          <h3 class="fw-bold mb-0 text-success">12</h3>
+          <h3 class="fw-bold mb-0 text-success" id="kpi-resolved">0</h3>
         </div>
         <div class="bg-success text-white p-3 rounded-circle">
           <i class="fa-solid fa-circle-check fa-lg"></i>
@@ -54,92 +56,204 @@
 </div>
 
 <div class="card card-haustor">
-  <div
-    class="card-header py-3 d-flex flex-wrap justify-content-between align-items-center gap-2"
-  >
-    <h5 class="card-title mb-0 fw-bold">
-      <i class="fa-solid fa-building-user text-primary me-2"></i>Pristigli
-      zahtjevi za održavanje (Pregled upravitelja)
-    </h5>
-    <div class="btn-group btn-group-sm">
-      <button class="btn btn-primary active">Sve</button>
-      <button class="btn btn-outline-secondary">Na čekanju</button>
-      <button class="btn btn-outline-secondary">U toku</button>
-      <button class="btn btn-outline-secondary">Riješeno</button>
+  <div class="card-header pt-3 pb-0">
+    <ul class="nav nav-tabs card-header-tabs" id="manager-tabs" role="tablist">
+      <li class="nav-item" role="presentation">
+        <button class="nav-link active" data-bs-toggle="tab" data-bs-target="#pane-requests" type="button" role="tab">
+          <i class="fa-solid fa-screwdriver-wrench me-1"></i>Zahtjevi
+        </button>
+      </li>
+      <li class="nav-item" role="presentation">
+        <button class="nav-link" data-bs-toggle="tab" data-bs-target="#pane-buildings" type="button" role="tab">
+          <i class="fa-solid fa-building me-1"></i>Zgrade
+        </button>
+      </li>
+      <li class="nav-item" role="presentation">
+        <button class="nav-link" data-bs-toggle="tab" data-bs-target="#pane-apartments" type="button" role="tab">
+          <i class="fa-solid fa-door-open me-1"></i>Stanovi
+        </button>
+      </li>
+      <li class="nav-item" role="presentation">
+        <button class="nav-link" data-bs-toggle="tab" data-bs-target="#pane-categories" type="button" role="tab">
+          <i class="fa-solid fa-tags me-1"></i>Kategorije
+        </button>
+      </li>
+      <li class="nav-item" role="presentation">
+        <button class="nav-link" data-bs-toggle="tab" data-bs-target="#pane-users" type="button" role="tab">
+          <i class="fa-solid fa-users me-1"></i>Korisnici
+        </button>
+      </li>
+    </ul>
+  </div>
+
+  <div class="card-body">
+    <div class="tab-content">
+      <!-- 1. Maintenance Requests Tab -->
+      <div class="tab-pane fade show active" id="pane-requests" role="tabpanel">
+        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+          <div class="btn-group btn-group-sm" id="mgr-request-filters">
+            <button type="button" class="btn btn-primary active" data-status="">Sve</button>
+            <button type="button" class="btn btn-outline-secondary" data-status="pending">Na čekanju</button>
+            <button type="button" class="btn btn-outline-secondary" data-status="in_progress">U toku</button>
+            <button type="button" class="btn btn-outline-secondary" data-status="resolved">Riješeno</button>
+            <button type="button" class="btn btn-outline-secondary" data-status="rejected">Odbijeno</button>
+          </div>
+          <button type="button" class="btn btn-primary btn-sm" id="btn-add-request">
+            <i class="fa-solid fa-plus me-1"></i> Novi zahtjev
+          </button>
+        </div>
+        <div class="table-responsive">
+          <table class="table table-hover align-middle mb-0">
+            <thead class="table-light">
+              <tr>
+                <th>Prijava / Kvar</th>
+                <th>Objekat i stan</th>
+                <th>Stanar</th>
+                <th>Prioritet</th>
+                <th>Status</th>
+                <th>Brza promjena</th>
+                <th class="text-end">Akcije</th>
+              </tr>
+            </thead>
+            <tbody id="mgr-requests-tbody">
+              <tr><td colspan="7" class="text-center text-muted py-4">Učitavanje...</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- 2. Buildings Tab -->
+      <div class="tab-pane fade" id="pane-buildings" role="tabpanel">
+        <div class="d-flex justify-content-between align-items-center mb-3">
+          <h6 class="fw-bold mb-0">Upravljane zgrade</h6>
+          <button type="button" class="btn btn-primary btn-sm" id="btn-add-building">
+            <i class="fa-solid fa-plus me-1"></i> Nova zgrada
+          </button>
+        </div>
+        <div class="table-responsive">
+          <table class="table table-hover align-middle mb-0">
+            <thead class="table-light">
+              <tr>
+                <th>Naziv</th>
+                <th>Adresa</th>
+                <th>Spratovi</th>
+                <th>Upravitelj</th>
+                <th>Koordinate</th>
+                <th class="text-end">Akcije</th>
+              </tr>
+            </thead>
+            <tbody id="mgr-buildings-tbody">
+              <tr><td colspan="6" class="text-center text-muted py-4">Učitavanje...</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- 3. Apartments Tab -->
+      <div class="tab-pane fade" id="pane-apartments" role="tabpanel">
+        <div class="d-flex justify-content-between align-items-center mb-3">
+          <h6 class="fw-bold mb-0">Stambene jedinice (stanovi)</h6>
+          <button type="button" class="btn btn-primary btn-sm" id="btn-add-apartment">
+            <i class="fa-solid fa-plus me-1"></i> Novi stan
+          </button>
+        </div>
+        <div class="table-responsive">
+          <table class="table table-hover align-middle mb-0">
+            <thead class="table-light">
+              <tr>
+                <th>Zgrada</th>
+                <th>Broj stana</th>
+                <th>Sprat</th>
+                <th>Površina (m²)</th>
+                <th>Stanar</th>
+                <th class="text-end">Akcije</th>
+              </tr>
+            </thead>
+            <tbody id="mgr-apartments-tbody">
+              <tr><td colspan="6" class="text-center text-muted py-4">Učitavanje...</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- 4. Categories Tab -->
+      <div class="tab-pane fade" id="pane-categories" role="tabpanel">
+        <div class="d-flex justify-content-between align-items-center mb-3">
+          <h6 class="fw-bold mb-0">Kategorije održavanja</h6>
+          <button type="button" class="btn btn-primary btn-sm" id="btn-add-category">
+            <i class="fa-solid fa-plus me-1"></i> Nova kategorija
+          </button>
+        </div>
+        <div class="table-responsive">
+          <table class="table table-hover align-middle mb-0">
+            <thead class="table-light">
+              <tr>
+                <th>ID</th>
+                <th>Naziv</th>
+                <th>Opis</th>
+                <th>Zadani prioritet</th>
+                <th class="text-end">Akcije</th>
+              </tr>
+            </thead>
+            <tbody id="mgr-categories-tbody">
+              <tr><td colspan="5" class="text-center text-muted py-4">Učitavanje...</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- 5. Users Tab -->
+      <div class="tab-pane fade" id="pane-users" role="tabpanel">
+        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+          <div class="btn-group btn-group-sm" id="mgr-user-filters">
+            <button type="button" class="btn btn-primary active" data-role="">Svi</button>
+            <button type="button" class="btn btn-outline-secondary" data-role="resident">Stanari</button>
+            <button type="button" class="btn btn-outline-secondary" data-role="manager">Upravitelji</button>
+          </div>
+          <button type="button" class="btn btn-primary btn-sm" id="btn-add-user">
+            <i class="fa-solid fa-plus me-1"></i> Novi korisnik
+          </button>
+        </div>
+        <div class="table-responsive">
+          <table class="table table-hover align-middle mb-0">
+            <thead class="table-light">
+              <tr>
+                <th>ID</th>
+                <th>Ime i prezime</th>
+                <th>Email</th>
+                <th>Telefon</th>
+                <th>Uloga</th>
+                <th class="text-end">Akcije</th>
+              </tr>
+            </thead>
+            <tbody id="mgr-users-tbody">
+              <tr><td colspan="6" class="text-center text-muted py-4">Učitavanje...</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
     </div>
   </div>
-  <div class="card-body p-0">
-    <div class="table-responsive">
-      <table class="table table-hover align-middle mb-0">
-        <thead class="table-light">
-          <tr>
-            <th>Prijava / Kvar</th>
-            <th>Objekat i stan</th>
-            <th>Stanar</th>
-            <th>Prioritet</th>
-            <th>Status</th>
-            <th>Akcija</th>
-          </tr>
-        </thead>
-        <tbody>
-          <tr>
-            <td>
-              <div class="fw-semibold">Curenje radijatora u dnevnom boravku</div>
-              <small class="text-muted">Grijanje</small>
-            </td>
-            <td>Grbavička 14 (Stan 4B)</td>
-            <td>Damir Sorguč</td>
-            <td><span class="badge badge-priority-urgent">Hitan</span></td>
-            <td><span class="badge badge-status-pending">Na čekanju</span></td>
-            <td>
-              <select class="form-select form-select-sm w-auto">
-                <option value="pending" selected>Na čekanju</option>
-                <option value="in_progress">U toku</option>
-                <option value="resolved">Riješeno</option>
-                <option value="rejected">Odbijeno</option>
-              </select>
-            </td>
-          </tr>
-          <tr>
-            <td>
-              <div class="fw-semibold">
-                Lift zaglavljen između 2. i 3. sprata
-              </div>
-              <small class="text-muted">Lift</small>
-            </td>
-            <td>Maršala Tita 22 (Stan 12)</td>
-            <td>Amal Sorguč</td>
-            <td><span class="badge badge-priority-urgent">Hitan</span></td>
-            <td><span class="badge badge-status-inprogress">U toku</span></td>
-            <td>
-              <select class="form-select form-select-sm w-auto">
-                <option value="pending">Na čekanju</option>
-                <option value="in_progress" selected>U toku</option>
-                <option value="resolved">Riješeno</option>
-                <option value="rejected">Odbijeno</option>
-              </select>
-            </td>
-          </tr>
-          <tr>
-            <td>
-              <div class="fw-semibold">Kvar na interfonu na ulazu</div>
-              <small class="text-muted">Elektroinstalacije</small>
-            </td>
-            <td>Zmaja od Bosne 34 (Stan 8)</td>
-            <td>Tarik Sorguč</td>
-            <td><span class="badge badge-priority-medium">Srednji</span></td>
-            <td><span class="badge badge-status-resolved">Riješeno</span></td>
-            <td>
-              <select class="form-select form-select-sm w-auto">
-                <option value="pending">Na čekanju</option>
-                <option value="in_progress">U toku</option>
-                <option value="resolved" selected>Riješeno</option>
-                <option value="rejected">Odbijeno</option>
-              </select>
-            </td>
-          </tr>
-        </tbody>
-      </table>
+</div>
+
+<!-- Reusable CRUD Modal -->
+<div class="modal fade" id="entity-modal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title fw-bold" id="entity-modal-title">Uredi zapis</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Zatvori"></button>
+      </div>
+      <form id="entity-modal-form">
+        <div class="modal-body">
+          <div id="entity-modal-alert"></div>
+          <div id="entity-modal-fields"></div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-outline-secondary btn-sm" data-bs-dismiss="modal">Otkaži</button>
+          <button type="submit" class="btn btn-primary btn-sm" id="entity-modal-save-btn">Sačuvaj</button>
+        </div>
+      </form>
     </div>
   </div>
 </div>

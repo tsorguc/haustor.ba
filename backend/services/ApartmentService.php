@@ -16,26 +16,59 @@ class ApartmentService
         $this->dao = $dao ?? new ApartmentDao();
     }
 
-    public function getAll($buildingId = null, $residentId = null): array
+    public function getAll($buildingId = null, $residentId = null, ?array $authUser = null): array
     {
-        if ($buildingId !== null && $buildingId !== '') {
-            return $this->dao->get_by_building($this->validatePositiveInt($buildingId, 'building_id'));
+        $validBuildingId = ($buildingId !== null && $buildingId !== '')
+            ? $this->validatePositiveInt($buildingId, 'building_id')
+            : null;
+        $validResidentId = ($residentId !== null && $residentId !== '')
+            ? $this->validatePositiveInt($residentId, 'resident_id')
+            : null;
+
+        if ($authUser !== null && ($authUser['role'] ?? '') === 'resident') {
+            $apartments = $this->dao->get_by_resident((int) $authUser['id']);
+            if ($validBuildingId !== null) {
+                $apartments = array_values(array_filter(
+                    $apartments,
+                    static fn (array $a): bool => (int) ($a['building_id'] ?? 0) === $validBuildingId
+                ));
+            }
+            return $apartments;
         }
 
-        if ($residentId !== null && $residentId !== '') {
-            return $this->dao->get_by_resident($this->validatePositiveInt($residentId, 'resident_id'));
+        if ($validBuildingId !== null && $validResidentId !== null) {
+            return array_values(array_filter(
+                $this->dao->get_by_building($validBuildingId),
+                static fn (array $a): bool => (int) ($a['resident_id'] ?? 0) === $validResidentId
+            ));
+        }
+
+        if ($validBuildingId !== null) {
+            return $this->dao->get_by_building($validBuildingId);
+        }
+
+        if ($validResidentId !== null) {
+            return $this->dao->get_by_resident($validResidentId);
         }
 
         return $this->dao->get_all();
     }
 
-    public function getById($id): array
+    public function getById($id, ?array $authUser = null): array
     {
         $apartmentId = $this->validatePositiveInt($id, 'id');
         $apartment = $this->dao->get_by_id($apartmentId);
 
         if ($apartment === null) {
             throw new RuntimeException('Apartment not found.', 404);
+        }
+
+        if (
+            $authUser !== null &&
+            ($authUser['role'] ?? '') === 'resident' &&
+            (int) ($apartment['resident_id'] ?? 0) !== (int) $authUser['id']
+        ) {
+            throw new RuntimeException('Access denied. You can only view your own apartment.', 403);
         }
 
         return $apartment;

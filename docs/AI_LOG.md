@@ -130,6 +130,11 @@ To keep the implementation modular, auditable, and easy to review, **I (the deve
 4. **Commit 4 — API Documentation (`docs(milestone3): add OpenAPI specification for REST API`):** Created `docs/openapi.yaml` (OpenAPI 3.0.3) documenting all 11 paths, query parameters, request/response schemas, and standard `200`/`201`/`400`/`404`/`500` JSON responses.
 5. **Commit 5 — AI Documentation (`docs(milestone3): record Milestone 3 workflow and refinements in AI_LOG`):** Documented the Milestone 2 readiness check, 5-commit execution structure, oversight rules, and concrete technical refinements below.
 
+#### Key Prompts Used
+
+- _"Audit Milestone 2 readiness, then implement the service layer, logging/error middleware, FlightPHP REST CRUD endpoints, and OpenAPI 3.0.3 documentation for Milestone 3 on the milestone3 branch..."_
+- _"Integrate OpenStreetMap Nominatim geocoding in GeocodingService with explicit timeouts, error logging, and graceful fallback handling, and add a pure static Swagger UI page at docs/index.html..."_
+
 ---
 
 ### 4. Concrete Refinements & Issues Resolved During Implementation
@@ -146,3 +151,42 @@ To keep the implementation modular, auditable, and easy to review, **I (the deve
 - **Issue Identified:** Because `BaseDao::execute()` intentionally catches `PDOException` and throws a generic `RuntimeException` to prevent SQL error leakage, relying on MySQL unique constraints alone for duplicate user emails, category names, or `(building_id, apartment_number)` pairs would return opaque `500` errors instead of actionable `400 Bad Request` validation messages. Furthermore, eagerly instantiating all 5 services on every request in `backend/index.php` would open unnecessary PDO connections even on `GET /`, `404`, or malformed-JSON `400` requests.
 - **Refinement Applied:** Implemented explicit uniqueness checks (`get_by_email`, `get_by_name`, and `get_by_building` apartment-number checks), strict column whitelisting, bcrypt password hashing in `UserService`, and automatic `resolved_at` timestamping in `MaintenanceRequestService`. Registered all 5 services lazily via `Flight::register(...)` in `backend/index.php`, and verified both full CRUD/validation behavior across all 5 services and zero-leakage `500` masking when the database is unavailable.
 
+---
+
+## Milestone 4: Authentication, Authorization, Middleware, Logging & Connected Frontend
+
+### 1. Tools Used & Roles
+
+- **Antigravity CLI (Implementation & Code Review Assistant):** Used to implement JWT authentication (`AuthService`) and RBAC middleware (`AuthMiddleware`), enrich `LoggingMiddleware` and `ErrorMiddleware` with authenticated user/role context, build the connected SPA API client (`frontend/js/api.js`) and dynamic 5-entity CRUD/map views (`frontend/js/views.js`), and perform a full Milestones 1–4 compliance and security audit.
+
+---
+
+### 2. Key Tasks Automated
+
+1. **JWT Authentication & RBAC Middleware (`backend/services/AuthService.php`, `backend/middleware/AuthMiddleware.php`, `backend/routes/auth.php`):** Added `POST /auth/register`, `POST /auth/login`, and `GET /auth/me` using `firebase/php-jwt` (`HS256`) and `password_hash()`/`password_verify()`, plus reusable `Flight::requireAuth()` (`401`) and `Flight::requireRole(['manager'])` (`403`) middleware across all protected routes.
+2. **Enriched Info & Error Logging (`backend/middleware/LoggingMiddleware.php`, `backend/middleware/ErrorMiddleware.php`):** Recorded authenticated user/role, `AUTH_LOGIN`, `AUTH_REGISTER`, and `EXTERNAL_API` events to `backend/logs/info.log`, and `401`/`403`/exception/external-API failures to `backend/logs/error.log`.
+3. **Connected SPA & Role-Aware Navigation (`frontend/js/api.js`, `frontend/js/app.js`, `frontend/js/views.js`):** Replaced all static template placeholders with live AJAX CRUD for all 5 entities (`users`, `buildings`, `apartments`, `categories`, `maintenance_requests`), Bearer JWT attachment, `401`/`403` handling, resident vs. manager UI scoping, and an interactive Leaflet + OpenStreetMap Nominatim map view (`frontend/views/buildings-map.html`).
+4. **Milestone 4 Security & Validation Hardening:** Audited the completed Milestone 4 implementation against course requirements, locking down public registration to `resident` only, adding cross-entity `apartment_id`/`building_id` validation, supporting combined query filters, and syncing `docs/openapi.yaml` and `README.md`.
+
+---
+
+### 3. Key Prompts Used
+
+- _"Implement Milestone 4 JWT authentication, role-based authorization middleware, enriched info/error logging, and connect the entire SPA frontend (all 5 entities + Leaflet Nominatim map) to the FlightPHP REST API..."_
+- _"Analyze the Haustor.ba codebase, verify all Milestones 1–4 requirements against the course specification, and fix any security, validation, scope, and documentation gaps without overcomplicating the code..."_
+
+---
+
+### 4. Issues & Fixes (Human Review & Corrections of AI Output)
+
+#### Case 1: Public Registration Privilege Escalation (`POST /auth/register` & `register.html`)
+
+- **Context / Task:** Implementing user registration in `backend/services/AuthService.php` and `frontend/views/register.html`.
+- **AI Output Issue / Refinement Needed:** The initial implementation exposed an `"Uloga na sistemu"` (`resident` / `manager`) selector in `register.html` and trusted the incoming `role` field in `AuthService::register()`, allowing any unauthenticated user to self-register with full `manager` privileges. Additionally, `UserService` allowed passing a raw `password_hash` field and returned `400` instead of `409` on duplicate emails.
+- **Human Correction / Fix Applied:** Forced `$role = 'resident'` inside `AuthService::register()`, removed `#reg-role` from `frontend/views/register.html` and `frontend/js/app.js`, updated `AuthRegisterRequest` in `docs/openapi.yaml`, and hardened `UserService` to require plaintext `password` (always bcrypt-hashed), normalize emails to lowercase, and throw `409` on duplicate email addresses.
+
+#### Case 2: Cross-Entity Apartment/Building Validation, Combined Query Filters & `401` Redirect Storm
+
+- **Context / Task:** Connecting the Manager/Resident CRUD workflows, query filters, and JWT session expiration handling across the backend services and SPA frontend.
+- **AI Output Issue / Refinement Needed:** Three subtle bugs surfaced during audit: (1) `MaintenanceRequestService` and the Manager request modal did not verify that `apartment_id` actually belongs to `building_id` (nor filter modal apartments by selected building); (2) `MaintenanceRequestService::getAll()` and `ApartmentService::getAll()` used early returns on the first query filter, silently ignoring combined filters (e.g., `?building_id=1&status=pending`); and (3) parallel dashboard requests returning `401` on an expired JWT triggered repeated `hashchange` redirects in `frontend/js/api.js`, while `GET /auth/me` went unused on startup.
+- **Human Correction / Fix Applied:** Added `validateApartmentForBuilding()` in `MaintenanceRequestService` and dynamic building-filtered apartment options in `views.js`; refactored `getAll()` in `ApartmentService` and `MaintenanceRequestService` to apply all provided filters together; added a single-flight `handlingUnauthorized` guard in `api.js` alongside startup session verification via `HaustorAPI.auth.me()` in `app.js`; and scoped `#/resident` views so managers inspecting `#/resident` only see their own apartments and requests.

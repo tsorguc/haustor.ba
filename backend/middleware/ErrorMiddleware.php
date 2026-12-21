@@ -131,12 +131,16 @@ class ErrorMiddleware
             @mkdir($logDir, 0775, true);
         }
 
+        [$user, $role] = $this->resolveUserContext();
+
         $entry = sprintf(
-            "[%s] [ERROR] %s %s | status=%d | %s: %s in %s:%d%s",
+            "[%s] [ERROR] %s %s | status=%d | user=%s | role=%s | %s: %s in %s:%d%s",
             date('Y-m-d H:i:s'),
             strtoupper($method !== '' ? $method : $this->resolveMethod()),
             $uri !== '' ? $uri : $this->resolveUri(),
             $statusCode,
+            $user,
+            $role,
             get_class($exception),
             $exception->getMessage(),
             $exception->getFile(),
@@ -180,6 +184,24 @@ class ErrorMiddleware
         }
 
         return (string) ($_SERVER['REQUEST_METHOD'] ?? 'CLI');
+    }
+
+    private function resolveUserContext(): array
+    {
+        if (class_exists('Flight')) {
+            $authUser = Flight::get('auth_user');
+            if (is_array($authUser)) {
+                $email = isset($authUser['email']) && $authUser['email'] !== ''
+                    ? (string) $authUser['email']
+                    : 'user#' . (int) ($authUser['id'] ?? 0);
+                $role = isset($authUser['role']) && $authUser['role'] !== ''
+                    ? (string) $authUser['role']
+                    : 'unknown';
+                return [$email, $role];
+            }
+        }
+
+        return ['guest', 'anonymous'];
     }
 
     private function resolveUri(): string
